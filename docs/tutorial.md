@@ -28,7 +28,7 @@ print(float(lo.lower()), float(hi.upper()))
 ```
 
 ```text
-0.4081314818019953 0.4444444444444444
+0.4081314818019953 0.4444444444444445
 ```
 
 ## 2. W ⊗ W has the block structure of CW_2
@@ -65,9 +65,14 @@ print(float((v2 / 9).lower()))
 ```
 
 ```text
-[0.4207132091647310134445458015047160690575323025245923013972363611220558764004 +/- 7.88e-77]
-0.4261253527612957
+[0.420713209164731 +/- 7.21e-17]
+0.4261253527612956
 ```
+
+The package computes at 256 bits internally, but it does not change python-flint's global
+precision. Arithmetic you do yourself on the returned balls (the division above) runs at your
+current `flint.ctx.prec`, 53 bits by default, which is why that ball is wider. Set
+`flint.ctx.prec = 256` first if you want tighter balls; every enclosure stays rigorous either way.
 
 ## 4. Le Gall's recursion to W^⊗16
 

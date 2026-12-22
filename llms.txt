@@ -2,7 +2,7 @@
 
 > Python library: laser method (Coppersmith-Winograd, Le Gall recursion) and matrix-multiplication rates of three-party tensors, with exact certificates checked in rational + Arb ball arithmetic. pip install lasertensor (deps: python-flint, numpy).
 
-Conventions: r(T) = sup log2 N / n over <N,N,N> ≲ T^(x)n (bits of matrix side per copy). omega = exponent; rho = omega value used inside an analysis; omega/rho inputs must be in [2, 3]. Direction matters: laser and log2 Q~/omega lower bounds at x hold when omega <= x; log2 R~/omega upper bounds hold when omega >= x; quantum-functional bounds hold for all omega. RateBounds.interval is for omega = x exactly; RateBounds.under("omega<=x"|"omega>=x") gives the one-sided bounds; each Bound has .validity. Exact numbers as strings ("9/4"). Logs base 2. V_tau = CW value; log2 V_{omega/3}(T) = omega r(T) for symmetric T.
+Conventions: r(T) = sup log2 N / n over <N,N,N> ≲ T^(x)n (bits of matrix side per copy). omega = exponent; rho = omega value used inside an analysis; omega/rho inputs must be in [2, 3]. Direction matters: laser and log2 Q~/omega lower bounds at x hold when omega <= x; log2 R~/omega upper bounds hold when omega >= x; quantum-functional bounds, the flattening cap and exact formulas hold for all omega; paper 2's (S) results (pair transfer, group algebras) are used only at omega = 9/4 (validity "omega=x"). RateBounds.interval is for omega = x exactly; RateBounds.under("omega<=x"|"omega>=x") gives the one-sided bounds; each Bound has .validity. RateBounds.inconsistent = True means the bounds contradict, i.e. omega = x is impossible (rate_bounds(..., strict=True) raises instead). Exact numbers as strings ("9/4"). Logs base 2. V_tau = CW value; log2 V_{omega/3}(T) = omega r(T) for symmetric T.
 
 ## API
 - Tensor(entries_dict, shape) / Tensor.from_support(list) / from_array / from_json; @ (kron), ** (power), direct_sum, restrict(A,B,C), zero_out, subtensor, permute, cyclic, cyclic_symmetrisation, flattening_ranks
@@ -10,14 +10,14 @@ Conventions: r(T) = sup log2 N / n over <N,N,N> ≲ T^(x)n (bits of matrix side 
 - laser_bound(T, omega="9/4" | rho=..., level=8, mode="full"|"B", levels=None, rank_upper=None, rank_decomposition=None, source="auto"|"bundled"|"search", time_budget=None) -> LaserResult: .verified .value (float, rounded down) .exact (Fraction) .claim .omega_bound .conditional_omega_bound .assumptions .certificate .verify() .table() .to_json() .save(path)
 - omega_upper_bound(CW(q), level) -> verified LaserResult with smallest certified rho
 - verify(certificate) -> Verification(.ok, .error, .levels, .best); Certificate.load/save; load_certificates(path)
-- rate_bounds(T, omega) -> RateBounds(.lower, .upper, .interval, .candidates); sandwich, support_lower_bound, quantum_upper_bound, optimise_support_witness, support_bounds
+- rate_bounds(T, omega, strict=False) -> RateBounds(.tensor, .fingerprint, .lower, .upper, .interval, .under(a), .inconsistent, .candidates); sandwich, support_lower_bound, quantum_upper_bound, optimise_support_witness, support_bounds
 - find_level_decompositions(T), LevelDecomposition(T, levels).blocks()/is_tight()/power(n), is_tight(T), tight_labels(support)
 - catalogue(), lookup("W") : paper 2's 175 rows with certified bounds
-- sweep(tensors, method="laser"|"rates", workers=4, **kwargs) -> list of dict rows (errors as rows)
+- sweep(tensors, method="laser"|"rates", workers=4, **kwargs) -> list of dict rows (per-tensor errors as rows; bad omega/rho raises at once)
 - lasertensor.laser.cw90.omega_bound(q, level=1|2)
 - Errors: LaserTensorError subclasses with .code .message .hint (.to_dict())
 
-## CLI (all commands take --json)
+## CLI (all commands take --json; exit 0 ok, 1 check failed, 2 bad input)
 lasertensor rate W --omega 9/4 --level 16 | bounds cw3 | verify cert.json | legall --q 5 --level 4 | cw90 --q 6 --level 2 | info CW2 | catalogue N08
 
 ## Gotchas

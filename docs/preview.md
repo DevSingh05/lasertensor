@@ -20,7 +20,7 @@ print(lt.rate_bounds(T))
 ```text
 True 213552411994547/500000000000000 0.427104823989094
 r(W) >= 0.427104823989094 assuming omega <= 9/4
-RateBounds(tensor: 0.6687954689 <= r <= 0.7044277781 if omega = 9/4 exactly)
+RateBounds(CW(1): 0.6687954689 <= r <= 0.7044277781 if omega = 9/4 exactly)
 ```
 
 ## Example: a tensor that is not in any catalogue
@@ -65,7 +65,7 @@ LaserResult(r(stretchedCW(3) (custom)) >= 1.273172003778009 assuming omega <= 9/
   power 2: r >= 1.272529991292443
   power 4: r >= 1.273172003778009
   power 8: r >= 1.273151638252049
-RateBounds(stretchedCW(3): 1.2731720038 <= r <= 1.3774437512 if omega = 9/4 exactly) | upper via quantum functional (optimised witness)
+RateBounds(stretchedCW(3) (custom): 1.2731720038 <= r <= 1.3774437512 if omega = 9/4 exactly) | upper via quantum functional (optimised witness)
 certificate: stretched_cw.json re-verified: True
 ```
 
@@ -84,8 +84,11 @@ lasertensor rate W --level 16 --json
   "level": 16,
   "mode": "full",
   "source": "bundled:w-rate-v1 (papers/01-w-rate/compute/legall/cw_certificates.json)",
+  "assumptions": ["omega <= 9/4 (for the rate bound)"],
+  "tensor": {"shape": [2, 2, 2], "nnz": 3, "sha256": "2b070ff70e6f4e8c"},
   "claim": "r(W) >= 0.427104823989094 assuming omega <= 9/4",
   "rate_lower": {"rational": "213552411994547/500000000000000", "float": 0.427104823989094},
+  "log2_value_lower": {"rational": "15375773663607393/1000000000000000", "float": 15.375773663607394},
   "omega_upper_bound": null,
   "levels": ["... one entry per power, with log2 value, rate and penalty enclosures ..."],
   "ok": true

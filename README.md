@@ -40,7 +40,7 @@ Output:
 ```text
 True 213552411994547/500000000000000 0.427104823989094
 r(W) >= 0.427104823989094 assuming omega <= 9/4
-RateBounds(tensor: 0.6687954689 <= r <= 0.7044277781 if omega = 9/4 exactly)
+RateBounds(CW(1): 0.6687954689 <= r <= 0.7044277781 if omega = 9/4 exactly)
 ```
 
 ## Conventions
@@ -52,7 +52,8 @@ RateBounds(tensor: 0.6687954689 <= r <= 0.7044277781 if omega = 9/4 exactly)
 * `omega` is the exponent ω, and every ω or ρ input must lie in [2, 3]. `rho` is the value of ω used
   inside an analysis (it bounds V_{ρ/3}). Which way a bound computed at x stays valid depends on its
   form: laser bounds and lower bounds log₂Q̃/ω hold whenever ω ≤ x; upper bounds log₂R̃/ω hold
-  whenever ω ≥ x; quantum-functional bounds and exact formulas hold for every ω. `RateBounds`
+  whenever ω ≥ x; quantum-functional bounds and exact formulas hold for every ω; results paper 2
+  states only under ω = 9/4 are used only at 9/4. `RateBounds`
   records this for each bound: its `interval` is for ω = x exactly, and `under("omega<=x")` /
   `under("omega>=x")` give what holds if only the inequality is known. Pass exact values as strings:
   `"9/4"`, `"2.371339"`.
@@ -81,12 +82,27 @@ RateBounds(tensor: 0.6687954689 <= r <= 0.7044277781 if omega = 9/4 exactly)
 a one-dimensional level 0, and nonsingular pairings in the blocks (0, l, D−l). It finds such
 levels itself (`find_level_decompositions`), or takes `levels=[...]`. If the tensor does not qualify,
 the error says why and what to try. For ω bounds from a custom tensor, pass
-`rank_decomposition=[(u, v, w), ...]` (checked exactly) or `rank_upper=` (recorded as an assumption). [`examples/new_tensor.py`](examples/new_tensor.py) runs the whole
+`rank_decomposition=[(u, v, w), ...]` (checked exactly) or `rank_upper=` (recorded as an assumption). [`examples/new_tensor.py`](https://github.com/DevSingh05/lasertensor/blob/main/examples/new_tensor.py) runs the whole
 pipeline on a tensor that is not in any catalogue.
+
+### Rate bounds and the value of ω
+
+`rate_bounds(T, omega="9/4")` collects every bound the package can prove for `T`. Each bound says
+which way it stays valid: laser bounds and lower bounds log₂Q̃/ω computed at x hold whenever ω ≤ x;
+upper bounds log₂R̃/ω hold whenever ω ≥ x; quantum-functional bounds, the flattening cap and exact
+formulas hold for every ω; and a few results of paper 2 (pair transfer, group algebras) are stated
+only for ω = 9/4 and are used only there. `RateBounds.interval` is the interval if ω = x exactly;
+`under("omega<=x")` and `under("omega>=x")` give what holds if you only know an inequality.
+
+If the bounds at ω = x contradict each other, the result has `inconsistent = True`. Every bound is
+proved, so this means ω = x is impossible: for example `rate_bounds(W(), "3")` finds
+r(W) ≥ 0.3669 (laser, valid for all ω ≤ 3) but r(W) ≤ 1/3 if ω = 3. Pass `strict=True` to raise
+`InconsistentBounds` instead.
 
 ### Command line
 
 Every command takes `--json` (stable keys; errors as `{"ok": false, "error": {"code", "message", "hint"}}`).
+Exit codes: 0 success, 1 the check ran and failed (unverified bound, invalid certificate), 2 bad input.
 
 ```sh
 lasertensor rate W --omega 9/4 --level 16          # r(W) >= 0.427104823989094
@@ -111,13 +127,13 @@ Every row is a test in `tests/` (`pytest` runs them all in about 10 s).
 | ω < 2.3728642 (CW_5^⊗8) | Le Gall 2014, Table 1 and §6.3 | certified | `test_legall_thresholds` |
 | r(W) ≥ 0.427104823989094 (ω ≤ 9/4) | paper 1, Thm 5.4 | bundled certificate; a fresh search agrees in all 15 digits | `test_paper1_rate_of_W`, `test_search_reproduces_paper1_exactly` |
 | r(W) ≥ 0.414293282739670 (ω < 2.371339) | paper 1, Thm 5.4 | bundled certificate | `test_paper1_rate_of_W` |
+| r(W) ≥ 0.426125 from W^⊗4, 0.427062 from W^⊗8 | paper 1, Thm 5.2 and §5 | recursion powers 4 and 8 | `test_paper1_intermediate_levels` |
+| CW_q, cw_q, C[x]/x^k, A_q, group algebras, qutrit strata, Dicke rows | paper 2 catalogue | 10-digit match with `catalogue.csv` | `tests/test_rates.py`, `test_paper2_*` |
+| ⟨2,2,2⟩ has rank ≤ 7 | Strassen 1969 | exact check of the decomposition | `test_strassen_rank_7` |
 
 2.371339 is the bound in the SODA 2025 version (arXiv v1) of arXiv:2404.16349; the current arXiv
 version (v3, August 2026) states ω < 2.371177. The package keeps 2.371339 as the conditional input
 because that is the value paper 1 used.
-| r(W) ≥ 0.426125 from W^⊗4, 0.427062 from W^⊗8 | paper 1, Thm 5.2 and §5 | recursion powers 4 and 8 | `test_paper1_intermediate_levels` |
-| CW_q, cw_q, C[x]/x^k, A_q, group algebras, qutrit strata, Dicke rows | paper 2 catalogue | 10-digit match with `catalogue.csv` | `tests/test_rates.py`, `test_paper2_*` |
-| ⟨2,2,2⟩ has rank ≤ 7 | Strassen 1969 | exact check of the decomposition | `test_strassen_rank_7` |
 
 **A small gap to Le Gall's CW_5^⊗8 figure.** Bisection on ρ certifies ω < 2.3728607 at CW_5^⊗8 in
 mode `full` and ω < 2.3728615 in mode `B` (at CW_5^⊗4: 2.3729254 and 2.3729269). Le Gall reports
@@ -157,10 +173,10 @@ verifier
 4. evaluates (1/3) Σ_i H(P_i) + Σ_s P_s v_s − D(P‖Q) in 256-bit ball arithmetic.
 
 A wrong digit anywhere makes `verify` fail with a `certificate_invalid` error. The JSON formats are
-documented in [`schema/certificate.schema.json`](schema/certificate.schema.json) and
-[`schema/tensor.schema.json`](schema/tensor.schema.json). Mode `B` also requires P = Q (no penalty).
+documented in [`schema/certificate.schema.json`](https://github.com/DevSingh05/lasertensor/blob/main/schema/certificate.schema.json) and
+[`schema/tensor.schema.json`](https://github.com/DevSingh05/lasertensor/blob/main/schema/tensor.schema.json). Mode `B` also requires P = Q (no penalty).
 
-A tutorial computing r(W) step by step is in [`docs/tutorial.md`](docs/tutorial.md).
+A tutorial computing r(W) step by step is in [`docs/tutorial.md`](https://github.com/DevSingh05/lasertensor/blob/main/docs/tutorial.md).
 
 ## Limitations
 
@@ -199,12 +215,12 @@ If you use this package, cite the papers whose methods and certificates it imple
 The bundled data (`src/lasertensor/data/certificates.json.gz`, `catalogue.csv` and
 `support_cert.json`) is converted by `scripts/build_bundled.py` from the compute data of those two
 papers, by Dev Pratap Singh. As distributed in this package it is licensed CC BY 4.0, not MIT; see
-[`LICENSE-data`](LICENSE-data), which lists the files and the changes made. If you reuse the data,
+[`LICENSE-data`](https://github.com/DevSingh05/lasertensor/blob/main/LICENSE-data), which lists the files and the changes made. If you reuse the data,
 credit the two papers above.
 
 I used AI tools (Claude and GPT-6.3 Astra) to help with computations and drafting.
 
 ## License
 
-Code: MIT ([`LICENSE`](LICENSE)). Bundled data files: CC BY 4.0 ([`LICENSE-data`](LICENSE-data)).
+Code: MIT ([`LICENSE`](https://github.com/DevSingh05/lasertensor/blob/main/LICENSE)). Bundled data files: CC BY 4.0 ([`LICENSE-data`](https://github.com/DevSingh05/lasertensor/blob/main/LICENSE-data)).
 SPDX: `MIT AND CC-BY-4.0`. Author: Dev Pratap Singh.
