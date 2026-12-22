@@ -8,9 +8,10 @@ arithmetic. Every bound comes with a JSON certificate that anyone can re-check f
 use floating point only to propose witnesses; nothing they produce is trusted until the verifier
 passes.
 
-It reproduces Coppersmith–Winograd's ω < 2.3871900 and ω < 2.3754770, Le Gall's ω < 2.3729269 and
-ω < 2.3728642, the bound r(W) ≥ 0.427104823989094, and the small-tensor catalogue of the two papers
-cited below.
+It reproduces Coppersmith–Winograd's ω < 2.3871900 and ω < 2.3754770; ω < 2.3729269 from CW_5^⊗4
+(Vassilevska Williams 2012, as listed in Le Gall's Table 1, which Le Gall recovers with his
+Algorithm B; his Algorithm A gives 2.3729372); Le Gall's ω < 2.3728642 from CW_5^⊗8; the bound
+r(W) ≥ 0.427104823989094; and the small-tensor catalogue of the two papers cited below.
 
 ## Install
 
@@ -70,10 +71,12 @@ RateBounds(tensor: 0.6687954689 <= r <= 0.7044277781 at omega=9/4)
 
 ### Laser bounds on your own tensor
 
-`laser_bound` accepts a tensor whose support has a symmetric level decomposition with a constant level
-total, a one-dimensional level 0, and nonsingular pairings in the blocks (0, l, D−l). It finds such
+`laser_bound` accepts a tensor that is symmetric under all six leg permutations, coefficients included
+(`T.is_symmetric()`), with a level decomposition (same levels on every leg) of constant level total,
+a one-dimensional level 0, and nonsingular pairings in the blocks (0, l, D−l). It finds such
 levels itself (`find_level_decompositions`), or takes `levels=[...]`. If the tensor does not qualify,
-the error says why and what to try. [`examples/new_tensor.py`](examples/new_tensor.py) runs the whole
+the error says why and what to try. For ω bounds from a custom tensor, pass
+`rank_decomposition=[(u, v, w), ...]` (checked exactly) or `rank_upper=` (recorded as an assumption). [`examples/new_tensor.py`](examples/new_tensor.py) runs the whole
 pipeline on a tensor that is not in any catalogue.
 
 ### Command line
@@ -99,18 +102,36 @@ Every row is a test in `tests/` (`pytest` runs them all in about 10 s).
 |---|---|---|---|
 | ω < 2.3871900 (CW_6, first power) | CW90 | `cw90.omega_bound(6, 1)` gives 2.38719 | `test_cw90_closed_forms` |
 | ω < 2.3754770 (CW_6, square) | CW90 | closed form, and the recursion in both modes | `test_cw90_closed_forms`, `test_legall_thresholds` |
-| ω < 2.3729269 (CW_5^⊗4) | Le Gall 2014, Table 1 | certified; the mode `B` search finds exactly 2.3729269 | `test_legall_thresholds` |
-| ω < 2.3728642 (CW_5^⊗8) | Le Gall 2014, Table 1 | certified | `test_legall_thresholds` |
+| ω < 2.3729269 (CW_5^⊗4) | Vassilevska Williams 2012 (STOC), as listed in Le Gall 2014, Table 1; Le Gall §6.3 recovers it with Algorithm B (his Algorithm A: 2.3729372) | certified; the mode `B` search finds exactly 2.3729269 | `test_legall_thresholds` |
+| ω < 2.3728642 (CW_5^⊗8) | Le Gall 2014, Table 1 and §6.3 | certified | `test_legall_thresholds` |
 | r(W) ≥ 0.427104823989094 (ω ≤ 9/4) | paper 1, Thm 5.4 | bundled certificate; a fresh search agrees in all 15 digits | `test_paper1_rate_of_W`, `test_search_reproduces_paper1_exactly` |
 | r(W) ≥ 0.414293282739670 (ω < 2.371339) | paper 1, Thm 5.4 | bundled certificate | `test_paper1_rate_of_W` |
+
+2.371339 is the bound in the SODA 2025 version (arXiv v1) of arXiv:2404.16349; the current arXiv
+version (v3, August 2026) states ω < 2.371177. The package keeps 2.371339 as the conditional input
+because that is the value paper 1 used.
 | r(W) ≥ 0.426125 from W^⊗4, 0.427062 from W^⊗8 | paper 1, Thm 5.2 and §5 | recursion powers 4 and 8 | `test_paper1_intermediate_levels` |
 | CW_q, cw_q, C[x]/x^k, A_q, group algebras, qutrit strata, Dicke rows | paper 2 catalogue | 10-digit match with `catalogue.csv` | `tests/test_rates.py`, `test_paper2_*` |
 | ⟨2,2,2⟩ has rank ≤ 7 | Strassen 1969 | exact check of the decomposition | `test_strassen_rank_7` |
 
-One observation from the search has not been checked against later literature. With the same
-recursion, bisection on ρ certifies ω < 2.3729254 at CW_5^⊗4 and ω < 2.3728607 at CW_5^⊗8 in mode
-`full` (mode `B`: 2.3729269 and 2.3728615). Le Gall's table lists 2.3729269 and 2.3728642. Treat
-these as numerical facts about this implementation, not as new results.
+**A small gap to Le Gall's CW_5^⊗8 figure.** Bisection on ρ certifies ω < 2.3728607 at CW_5^⊗8 in
+mode `full` and ω < 2.3728615 in mode `B` (at CW_5^⊗4: 2.3729254 and 2.3729269). Le Gall reports
+2.3728642. This is an artefact of the local optimiser Le Gall used (Maple's NLPSolve for the
+components, Matlab's fmincon for the top level; his §6.3), not a looser or different constraint set
+here: mode `B` imposes the same constraints as his Algorithm B. Evidence:
+
+* Le Gall's published top-level distribution (his Table 4), evaluated with this package's component
+  values, gives V ≥ 5,764,866.97; with his own component values it gives 5,764,802.84, the number he
+  reports (> 5,764,801 = 7^8).
+* At ρ = 2.3728642 the gain comes from two components, (6, 6, 4) and (10, 4, 2), whose values come
+  out higher here (ratios 1.000173 and 1.000073). Two others, (8, 4, 4) and (8, 6, 2), come out
+  slightly lower (0.99968 and 0.99995); the rest of his table agrees to within 4·10⁻⁶ relative.
+* An independent checker written only with `fractions` and `flint.arb` reproduces the margins
+  V − 7^8 ≥ 1.9129989748 (mode `full`, ρ = 2.3728607) and 1.1978465809 (mode `B`, ρ = 2.3728615).
+
+These are not new bounds on ω: the refined laser method already gives ω < 2.37286 (Alman and
+Vassilevska Williams 2020), and later work goes much lower. No literature search has been done for
+whether the CW_5^⊗8 figure has been improved by others.
 
 ## How certificates work
 
@@ -119,11 +140,16 @@ Blocks with a zero level are pairings whose value is known exactly. Every other 
 level, gets a witness: positive rational factors f(i, x) and a rational law P on the sub-blocks. The
 verifier
 
-1. rebuilds each node's support from the family description (the certificate's copy must match);
-2. forms Q(u) ∝ Π_i f(i, u_i) and checks in exact rationals that P is a positive probability vector
+1. rebuilds the family itself, never trusting the file: built-ins (`W`, `CW(q)`, `cw(q)`, `C[x]/x^k`)
+   from their name, custom families from the tensor and levels embedded in the certificate. The
+   file's family data must equal the rebuilt one, and the asymptotic-rank bound behind an ω claim is
+   the built-in one or the length of an embedded rank decomposition checked exactly. A rank bound you
+   supply yourself (`rank_upper=`) is listed in `assumptions` and only gives a *conditional* ω claim;
+2. checks ρ ∈ [2, 3] and rebuilds each node's support from the family (the certificate's copy must match);
+3. forms Q(u) ∝ Π_i f(i, u_i) and checks in exact rationals that P is a positive probability vector
    with exactly Q's marginals, so that Q is the maximum-entropy law with those marginals and the
    penalty is D(P‖Q);
-3. evaluates (1/3) Σ_i H(P_i) + Σ_s P_s v_s − D(P‖Q) in 256-bit ball arithmetic.
+4. evaluates (1/3) Σ_i H(P_i) + Σ_s P_s v_s − D(P‖Q) in 256-bit ball arithmetic.
 
 A wrong digit anywhere makes `verify` fail with a `certificate_invalid` error. The JSON formats are
 documented in [`schema/certificate.schema.json`](schema/certificate.schema.json) and
@@ -165,8 +191,10 @@ If you use this package, cite the papers whose methods and certificates it imple
 * D. P. Singh, *The matrix-multiplication spectrum of small tensors after ω = 9/4*, 2026,
   [github.com/DevSingh05/tensor-geometry, tag spectrum-v1](https://github.com/DevSingh05/tensor-geometry/tree/spectrum-v1).
 
-The bundled certificates and `catalogue.csv` are converted from those two tags by
-`scripts/build_bundled.py`.
+The bundled data (`src/lasertensor/data/`: the certificates, `catalogue.csv` and `support_cert.json`)
+is converted from the `papers/` folder of those two tags by `scripts/build_bundled.py`. That folder is
+licensed CC BY 4.0 (see `LICENSE-papers` in the tensor-geometry repository), © 2026 Dev Pratap Singh;
+if you reuse the data, credit the two papers above.
 
 I used AI tools (Claude and GPT-6.3 Astra) to help with computations and drafting.
 

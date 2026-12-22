@@ -37,6 +37,7 @@ Issues = "https://github.com/DevSingh05/lasertensor/issues"
 
 [tool.hatch.build.targets.sdist]
 include = ["src", "tests", "examples", "schema", "docs", "README.md", "LICENSE", "CITATION.cff", "llms.txt"]
+exclude = ["docs/preview-page", "docs/api"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/lasertensor"]

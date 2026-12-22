@@ -7,7 +7,7 @@ Conventions: r(T) = sup log2 N / n over <N,N,N> ≲ T^(x)n (bits of matrix side 
 ## API
 - Tensor(entries_dict, shape) / Tensor.from_support(list) / from_array / from_json; @ (kron), ** (power), direct_sum, restrict(A,B,C), zero_out, subtensor, permute, cyclic, cyclic_symmetrisation, flattening_ranks
 - families: W(), CW(q), cw(q), matmul(l,m,n), unit(r), truncated_polynomial(k), null_algebra(q), parse_name("CW5"), strassen_decomposition(), qutrit_strata()
-- laser_bound(T, omega="9/4" | rho=..., level=8, mode="full"|"B", levels=None, source="auto"|"bundled"|"search", time_budget=None) -> LaserResult: .verified .value (float, rounded down) .exact (Fraction) .claim .omega_bound .certificate .verify() .table() .to_json() .save(path)
+- laser_bound(T, omega="9/4" | rho=..., level=8, mode="full"|"B", levels=None, rank_upper=None, rank_decomposition=None, source="auto"|"bundled"|"search", time_budget=None) -> LaserResult: .verified .value (float, rounded down) .exact (Fraction) .claim .omega_bound .conditional_omega_bound .assumptions .certificate .verify() .table() .to_json() .save(path)
 - omega_upper_bound(CW(q), level) -> verified LaserResult with smallest certified rho
 - verify(certificate) -> Verification(.ok, .error, .levels, .best); Certificate.load/save; load_certificates(path)
 - rate_bounds(T, omega) -> RateBounds(.lower, .upper, .interval, .candidates); sandwich, support_lower_bound, quantum_upper_bound, optimise_support_witness, support_bounds
@@ -24,7 +24,8 @@ lasertensor rate W --omega 9/4 --level 16 | bounds cw3 | verify cert.json | lega
 - Search output is unverified until verify passes; laser_bound verifies automatically, check .verified.
 - Pass rationals as strings, never floats.
 - level must be a power of two; for W, level 16 = Le Gall on CW_2^(x)8.
-- Laser needs a symmetric constant-sum level decomposition with 1-dim level 0 and nonsingular edge pairings.
+- Laser needs T.is_symmetric() (all six leg permutations, coefficients included) and a constant-sum level decomposition with 1-dim level 0 and nonsingular edge pairings.
+- verify never trusts the file's family: built-ins are rebuilt by name, custom families from the embedded tensor. rank_upper= is an assumption (conditional omega claim); rank_decomposition= is checked exactly. rho must be in [2, 3].
 
 ## Docs
 - README.md, docs/tutorial.md, schema/tensor.schema.json, schema/certificate.schema.json, examples/
