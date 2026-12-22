@@ -97,12 +97,15 @@ only for ω = 9/4 and are used only there. `RateBounds.interval` is the interval
 If the bounds at ω = x contradict each other, the result has `inconsistent = True`. Every bound is
 proved, so this means ω = x is impossible: for example `rate_bounds(W(), "3")` finds
 r(W) ≥ 0.3669 (laser, valid for all ω ≤ 3) but r(W) ≤ 1/3 if ω = 3. Pass `strict=True` to raise
-`InconsistentBounds` instead.
+`InconsistentBounds` instead. The same check runs on each one-sided interval:
+`inconsistent_under("omega>=x")` means ω < x, and `inconsistent_under("omega<=x")` means ω > x
+(`lasertensor bounds` marks such lines).
 
 ### Command line
 
 Every command takes `--json` (stable keys; errors as `{"ok": false, "error": {"code", "message", "hint"}}`).
-Exit codes: 0 success, 1 the check ran and failed (unverified bound, invalid certificate), 2 bad input.
+Exit codes: 0 success, 1 the check ran and failed (unverified bound, invalid certificate, or `bounds` found
+the bounds at the given ω inconsistent), 2 bad input.
 
 ```sh
 lasertensor rate W --omega 9/4 --level 16          # r(W) >= 0.427104823989094
@@ -117,7 +120,7 @@ lasertensor catalogue N08
 
 ## Reproducing the literature
 
-Every row is a test in `tests/` (`pytest` runs them all in about 10 s).
+Every row is a test in `tests/` (`pytest` runs them all in about 25 s).
 
 | Result | Source | lasertensor | Test |
 |---|---|---|---|
@@ -177,6 +180,8 @@ documented in [`schema/certificate.schema.json`](https://github.com/DevSingh05/l
 [`schema/tensor.schema.json`](https://github.com/DevSingh05/lasertensor/blob/main/schema/tensor.schema.json). Mode `B` also requires P = Q (no penalty).
 
 A tutorial computing r(W) step by step is in [`docs/tutorial.md`](https://github.com/DevSingh05/lasertensor/blob/main/docs/tutorial.md).
+A short tour of what the package prints, with real outputs, is in
+[`docs/preview.md`](https://github.com/DevSingh05/lasertensor/blob/main/docs/preview.md) (on GitHub only; not in the sdist).
 
 ## Limitations
 
