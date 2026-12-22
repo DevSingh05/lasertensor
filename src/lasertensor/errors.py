@@ -55,3 +55,15 @@ class SearchTimeout(LaserTensorError):
     """The search exceeded its ``time_budget``."""
 
     code = "search_timeout"
+
+
+class InvalidOmega(LaserTensorError):
+    """An omega or rho value outside [2, 3] (the exponent always lies there)."""
+
+    code = "invalid_omega"
+
+
+class InconsistentBounds(LaserTensorError):
+    """Bounds computed at omega = x contradict each other: so omega != x (or there is a bug)."""
+
+    code = "inconsistent_bounds"
