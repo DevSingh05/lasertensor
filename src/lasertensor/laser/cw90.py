@@ -21,7 +21,7 @@ from fractions import Fraction
 from flint import arb
 
 from .._numbers import ball, entropy, frac_str, log2, precise, to_fraction
-from ..errors import SearchFailed
+from ..errors import NotLaserReady, SearchFailed
 
 
 @precise
@@ -144,6 +144,8 @@ def omega_bound(q: int, level: int = 1, digits: int = 7) -> dict[str, object]:
     Finds the float threshold, rounds rho up at ``digits`` decimals, and proves
     ``log2 V > level * log2(q+2)`` at a rational weight point in ball arithmetic.
     """
+    if isinstance(q, bool) or not isinstance(q, int) or q < 1:
+        raise NotLaserReady(f"q must be an integer >= 1, got {q!r}", "CW90 analyses CW_q for q = 1, 2, 3, ...; e.g. --q 6")
     if level not in (1, 2):
         raise SearchFailed("closed forms exist for levels 1 and 2", "use omega_upper_bound(CW(q), level) for 4, 8, 16")
 

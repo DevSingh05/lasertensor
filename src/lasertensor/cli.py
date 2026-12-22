@@ -20,12 +20,21 @@ from .errors import LaserTensorError
 
 
 def _tensor(arg: str):  # noqa: ANN202
+    from .errors import InvalidTensor
     from .families import parse_name
     from .tensor import Tensor
 
     p = Path(arg)
-    if p.suffix == ".json" and p.exists():
-        return Tensor.from_json(p.read_text())
+    if p.suffix in (".json", ".gz") or "/" in arg or "\\" in arg:
+        if not p.is_file():
+            raise InvalidTensor(f"file not found: {arg}", "pass a tensor JSON file (Tensor.to_json) or a name like CW5")
+        if p.suffix == ".gz":
+            raise InvalidTensor(f"{arg}: tensor files are plain JSON", "certificates (.json.gz) go to 'lasertensor verify'")
+        try:
+            text = p.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as e:
+            raise InvalidTensor(f"cannot read {arg}: {e}", "pass a UTF-8 tensor JSON file") from None
+        return Tensor.from_json(text)
     return parse_name(arg)
 
 
@@ -86,9 +95,13 @@ def cmd_bounds(a: argparse.Namespace) -> dict[str, Any]:
         text.append(f"    lower: {b.lower.method} ({b.lower.inputs}) [{b.lower.source}]")
     if b.upper:
         text.append(f"    upper: {b.upper.method} ({b.upper.inputs}) [{b.upper.source}]")
-    for assumption, label in (("omega<=x", f"if only omega <= {x}"), ("omega>=x", f"if only omega >= {x}")):
+    for assumption, label, other in (
+        ("omega<=x", f"if only omega <= {x}", f"omega > {x}"),
+        ("omega>=x", f"if only omega >= {x}", f"omega < {x}"),
+    ):
         l2, h2 = b.interval_under(assumption)
-        text.append(f"  {label}: {l2:.10f} <= r <= {h2:.10f}")
+        bad = b.inconsistent_under(assumption)
+        text.append(f"  {label}: {l2:.10f} <= r <= {h2:.10f}" + (f"   INCONSISTENT: so {other}" if bad else ""))
     return {"data": dict(b.to_json(), ok=not b.inconsistent), "text": "\n".join(text), "exit": 1 if b.inconsistent else 0}
 
 

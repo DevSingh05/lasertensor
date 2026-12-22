@@ -132,18 +132,25 @@ class RateBounds:
         hi = min(ups, key=lambda b: b.value.upper(), default=None)  # type: ignore[arg-type,return-value]
         return lo, hi
 
+    @precise
     def interval_under(self, assumption: str = "omega=x") -> tuple[float, float]:
         """:meth:`under` as floats rounded outward; 0 / inf where no bound applies."""
         lo, hi = self.under(assumption)
         return (float(lo.value.lower()) if lo else 0.0, float(hi.value.upper()) if hi else math.inf)
 
     @property
+    @precise
     def interval(self) -> tuple[float, float]:
         """(best lower, best upper) if omega = x exactly, as floats rounded outward; (0, inf) if none."""
         return self.interval_under("omega=x")
 
+    @precise
     def inconsistent_under(self, assumption: str = "omega=x") -> bool:
-        """True if, under ``assumption``, the best lower bound exceeds the best upper bound."""
+        """True if, under ``assumption``, the best lower bound exceeds the best upper bound.
+
+        All bounds are proved, so this means the assumption itself is false: ``"omega>=x"``
+        inconsistent means omega < x; ``"omega<=x"`` inconsistent means omega > x.
+        """
         lo, hi = self.under(assumption)
         return bool(lo and hi and lo.value.lower() > hi.value.upper())
 
@@ -176,6 +183,8 @@ class RateBounds:
             "fingerprint": self.fingerprint,
             "omega": frac_str(self.omega),
             "inconsistent": self.inconsistent,
+            "inconsistent_if_omega_at_most": self.inconsistent_under("omega<=x"),
+            "inconsistent_if_omega_at_least": self.inconsistent_under("omega>=x"),
             "lower": self.lower.to_json() if self.lower else None,
             "upper": self.upper.to_json() if self.upper else None,
             "if_omega_at_most": side("omega<=x"),
@@ -183,6 +192,7 @@ class RateBounds:
             "all": [dict(b.to_json(), kind=self.kinds[id(b)]) for b in self.candidates],
         }
 
+    @precise
     def __repr__(self) -> str:
         lo, hi = self.interval
         tag = "; INCONSISTENT: omega = x is impossible" if self.inconsistent else ""
@@ -623,7 +633,4 @@ def _finish(out: RateBounds, strict: bool) -> RateBounds:
 def _custom_name(T: Tensor) -> str:
     from .laser.family import custom_label
 
-    try:
-        return custom_label(T.name or "tensor")
-    except LaserTensorError:
-        return "tensor (custom)"
+    return custom_label(T.name or "tensor")

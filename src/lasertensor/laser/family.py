@@ -143,17 +143,20 @@ class LaserFamily:
 
     @classmethod
     def by_name(cls, name: str) -> LaserFamily:
-        """Built-in family from its name: ``W``, ``CW(q)``/``CW5``, ``cw(q)``, ``C[x]/x^k``/``tr4``."""
+        """Built-in family from its name: ``W``, ``CW(q)``/``CW5``, ``cw(q)``, ``C[x]/x^k``/``tr4``.
+
+        Numbers must be written canonically (``CW(5)``, not ``CW(05)``).
+        """
         import re
 
         n = name.replace(" ", "")
         if n == "W":
             return cls.W()
         for pat, ctor in (
-            (r"CW(?:\((\d+)\)|(\d+))", cls.CW),
-            (r"cw(?:\((\d+)\)|(\d+))", cls.cw),
-            (r"C\[x\]/x\^(\d+)()", cls.truncated),
-            (r"tr(\d+)()", cls.truncated),
+            (r"CW(?:\((0|[1-9]\d*)\)|(0|[1-9]\d*))", cls.CW),
+            (r"cw(?:\((0|[1-9]\d*)\)|(0|[1-9]\d*))", cls.cw),
+            (r"C\[x\]/x\^(0|[1-9]\d*)()", cls.truncated),
+            (r"tr(0|[1-9]\d*)()", cls.truncated),
         ):
             m = re.fullmatch(pat, n)
             if m:
@@ -443,12 +446,24 @@ def match_builtin(T: Any) -> LaserFamily | None:
     return None
 
 
-def custom_label(name: str) -> str:
-    """Display name of a custom family: the cleaned name plus ``" (custom)"`` (added exactly once)."""
-    base = clean_name(name)
-    while base.endswith(CUSTOM_SUFFIX):
-        base = base[: -len(CUSTOM_SUFFIX)].rstrip()
-    return clean_name(base) + CUSTOM_SUFFIX
+DEFAULT_CUSTOM = "tensor" + CUSTOM_SUFFIX
+
+
+def custom_label(name: Any) -> str:
+    """Display name of a custom family: the cleaned name plus ``" (custom)"`` (added exactly once).
+
+    This is for names of in-memory tensors, and it never refuses: a name that is not a string,
+    not printable ASCII after cleaning, or longer than 80 characters becomes ``"tensor (custom)"``.
+    The name only labels results; it never changes a bound. (Names read from a certificate
+    file are checked strictly by the verifier instead.)
+    """
+    try:
+        base = clean_name(name)
+        while base.endswith(CUSTOM_SUFFIX):
+            base = base[: -len(CUSTOM_SUFFIX)].rstrip()
+        return clean_name(base) + CUSTOM_SUFFIX
+    except NotLaserReady:
+        return DEFAULT_CUSTOM
 
 
 def _asymmetry_witness(T: Any) -> tuple | None:

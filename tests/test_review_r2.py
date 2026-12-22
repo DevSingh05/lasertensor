@@ -124,12 +124,11 @@ def test_from_decomposition_on_builtin_tensor_gives_builtin():
         lt.LevelDecomposition.symmetric(lt.CW(4), [0, 1, 1, 1, 1, 2]).laser_family("x", rank_upper=7)
 
 
-def test_custom_names_are_cleaned_or_rejected():
+def test_custom_names_are_cleaned_or_replaced():
     T = _reversed(lt.CW(2), "a\u2297b")  # tensor-product sign becomes (x)
     assert lt.laser_bound(T, omega="9/4", level=2).family.name == "a(x)b (custom)"
-    T.name = "evil\u200bname"
-    with pytest.raises(lt.NotLaserReady, match="ASCII"):
-        lt.laser_bound(T, omega="9/4", level=2)
+    T.name = "evil\u200bname"  # an unusable display name is replaced, never refused (round 4)
+    assert lt.laser_bound(T, omega="9/4", level=2).family.name == "tensor (custom)"
 
 
 # ------------------------------------------------------------------ levels

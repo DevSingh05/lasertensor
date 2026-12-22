@@ -213,7 +213,7 @@ def _group_table(name: str) -> tuple[list[Any], Any, Any]:
             return (a[0] * b[0] * s, u)
 
         return els, mul_q, (1, "1")
-    m = re.fullmatch(r"([CSAD])(\d+)", n)
+    m = re.fullmatch(r"([CSAD])([1-9]\d*)", n)
     if not m:
         raise InvalidTensor(f"unknown group {name!r}", "groups: C<n>, S_<n>, A<n>, D<2n> (order 2n), Q8; e.g. C[S_3]")
     kind, k = m.group(1), int(m.group(2))
@@ -376,7 +376,10 @@ def parse_name(text: str) -> Tensor:
     )
     if not m:
         raise InvalidTensor(f"cannot parse tensor name {text!r}", "try W, CW5, cw(3), matmul(2,2,2), unit(4), A2, tr4")
-    head, args = m.group(1), [int(x) for x in (m.group(2) or "").replace(" ", "").split(",") if x]
+    raw = [x for x in (m.group(2) or "").replace(" ", "").split(",") if x]
+    if any(len(x) > 1 and x[0] == "0" for x in raw):
+        raise InvalidTensor(f"cannot parse tensor name {text!r}: write numbers without leading zeros", "e.g. CW5, not CW05")
+    head, args = m.group(1), [int(x) for x in raw]
     head = aliases.get(head, head)
     return make(head, *args)
 

@@ -8,7 +8,7 @@ from typing import Any
 
 from .._numbers import frac_str, precise
 from ..errors import NotLaserReady, SearchFailed
-from .api import LaserResult, laser_bound, resolve_family
+from .api import LaserResult, check_level, laser_bound, resolve_family
 from .search import search
 
 
@@ -29,6 +29,9 @@ def omega_upper_bound(
     Returns the verified :class:`LaserResult`; ``result.omega_bound`` is the bound. If the rank
     bound was user-supplied (not proved), only ``result.conditional_omega_bound`` is set.
     """
+    check_level(level)
+    if mode not in ("full", "B"):
+        raise NotLaserReady(f"mode must be 'full' or 'B', got {mode!r}", "mode='B' is Le Gall's simplified algorithm")
     fam = resolve_family(tensor)
     if fam.rank_upper is None:
         raise NotLaserReady(

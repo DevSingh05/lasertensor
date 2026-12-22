@@ -10,6 +10,7 @@ is rigorous.
 from __future__ import annotations
 
 import functools
+import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from fractions import Fraction
@@ -24,19 +25,32 @@ RationalLike = Union[int, str, Fraction]
 F = TypeVar("F", bound=Callable[..., Any])
 
 
+_PREC_LOCK = threading.RLock()
+
+
 @contextmanager
 def precision(bits: int = PREC) -> Iterator[None]:
     """Run a block at ``max(bits, current)`` bits of Arb precision, then restore the caller's.
 
     The package never changes python-flint's global precision for you: every function that
     does ball arithmetic runs inside this context.
+
+    Raising the precision can only make balls tighter; it never makes an enclosure wrong. A
+    lower caller precision would only loosen balls, which is why the context never lowers it.
+
+    Threads: python-flint's ``ctx.prec`` is one global setting shared by all threads. This
+    context holds a re-entrant lock for its whole duration, so package calls from different
+    threads run one at a time and each restores the right value. Code of your own that uses
+    python-flint in another thread while a package call runs will see the raised precision
+    (still correct, just more precise). Processes (as in :func:`lasertensor.sweep`) are unaffected.
     """
-    old = ctx.prec
-    ctx.prec = max(old, bits)
-    try:
-        yield
-    finally:
-        ctx.prec = old
+    with _PREC_LOCK:
+        old = ctx.prec
+        ctx.prec = max(old, bits)
+        try:
+            yield
+        finally:
+            ctx.prec = old
 
 
 def precise(fn: F) -> F:

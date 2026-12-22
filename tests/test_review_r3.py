@@ -295,6 +295,7 @@ def test_bounds_text_states_assumptions(capsys):
     assert "valid if omega >= 9/4" in out
 
 
+@pytest.mark.skipif(not (ROOT / ".github").is_dir(), reason="needs the git checkout (.github is not in the sdist)")
 def test_packaging_metadata():
     text = (ROOT / "pyproject.toml").read_text()
     assert '"scripts"' in text and 'license = "MIT AND CC-BY-4.0"' in text
