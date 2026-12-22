@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it and the papers listed in the README."
+title: "lasertensor: the laser method and matrix-multiplication rates of tensors, with exact certificates"
+type: software
+authors:
+  - family-names: Singh
+    given-names: Dev Pratap
+version: 0.1.0
+date-released: 2026-12-22
+license: MIT
+repository-code: "https://github.com/DevSingh05/lasertensor"

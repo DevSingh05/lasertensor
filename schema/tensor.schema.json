@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/DevSingh05/lasertensor/schema/tensor.schema.json",
+  "title": "lasertensor tensor",
+  "description": "A three-party tensor with exact rational coefficients, stored sparsely. Indices are 0-based. Give either 'entries' or 'support' (all coefficients 1).",
+  "type": "object",
+  "properties": {
+    "format": {"const": "lasertensor.tensor/1"},
+    "name": {"type": "string"},
+    "shape": {"type": "array", "items": {"type": "integer", "minimum": 0}, "minItems": 3, "maxItems": 3,
+              "description": "Dimensions of the three legs. Inferred from the indices if omitted."},
+    "entries": {
+      "type": "array",
+      "description": "[i, j, k, coefficient]; the coefficient is an integer or a rational string like \"-3/2\".",
+      "items": {"type": "array", "minItems": 4, "maxItems": 4,
+                "prefixItems": [{"type": "integer", "minimum": 0}, {"type": "integer", "minimum": 0},
+                                {"type": "integer", "minimum": 0},
+                                {"oneOf": [{"type": "integer"}, {"type": "string", "pattern": "^-?[0-9]+(/[0-9]+)?$"}]}]}
+    },
+    "support": {
+      "type": "array",
+      "description": "Index triples with coefficient 1.",
+      "items": {"type": "array", "items": {"type": "integer", "minimum": 0}, "minItems": 3, "maxItems": 3}
+    }
+  },
+  "oneOf": [{"required": ["entries"]}, {"required": ["support"]}],
+  "examples": [
+    {"format": "lasertensor.tensor/1", "name": "W", "shape": [2, 2, 2],
+     "entries": [[0, 0, 1, "1"], [0, 1, 0, "1"], [1, 0, 0, "1"]]},
+    {"support": [[0, 1, 1], [1, 0, 1], [1, 1, 0], [0, 0, 2], [0, 2, 0], [2, 0, 0]]}
+  ]
+}

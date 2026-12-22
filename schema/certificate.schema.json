@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/DevSingh05/lasertensor/schema/certificate.schema.json",
+  "title": "lasertensor Le Gall recursion certificate",
+  "description": "Rational witnesses for every node of Le Gall's recursion on powers 1, 2, 4, ... of a CW-like tensor family. Nothing here is trusted: lasertensor.verify rebuilds supports and leaf values from 'family' and checks every witness exactly. A file may also hold a JSON list of certificates.",
+  "type": "object",
+  "required": ["format", "kind", "family", "rho", "levels", "mode", "nodes"],
+  "properties": {
+    "format": {"const": "lasertensor.certificate/1"},
+    "kind": {"const": "legall-recursion"},
+    "rho": {"type": "string", "pattern": "^[0-9]+(/[0-9]+|\\.[0-9]+)?$",
+            "description": "The omega value used inside the analysis (tau = rho/3), exact."},
+    "levels": {"type": "array", "items": {"type": "integer"}, "description": "Must be [1, 2, 4, ..., limit]."},
+    "mode": {"enum": ["full", "B"], "description": "'B' additionally requires P = Q at every node (no penalty)."},
+    "family": {
+      "type": "object",
+      "required": ["name", "D", "edges", "base_support"],
+      "properties": {
+        "name": {"type": "string"},
+        "D": {"type": "integer", "description": "Constant level total of every block."},
+        "edges": {"type": "array", "items": {"type": "integer", "minimum": 0},
+                  "description": "edges[l] = size of the nonsingular pairing in block (0, l, D-l); 0 if absent. Palindromic."},
+        "base_support": {"type": "array", "items": {"type": "array", "items": {"type": "integer"}}},
+        "rank_upper": {"type": ["integer", "null"], "description": "Upper bound on asymptotic rank; enables omega bounds."},
+        "cyclic_symmetric": {"type": "boolean"},
+        "note": {"type": "string"},
+        "unit_blocks": {"type": "array", "description": "[[sorted triple], r]: all-positive base block restricting to <r>."}
+      }
+    },
+    "nodes": {
+      "type": "object",
+      "description": "Keys 'm:top' and 'm:(a, b, c)' for interior blocks (sorted triple, Python tuple formatting).",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["labels", "factors", "support", "probabilities"],
+        "properties": {
+          "labels": {"type": "array", "items": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2}},
+          "factors": {"type": "array", "items": {"type": "string"}, "description": "Positive rationals; Q(u) is proportional to prod_i f(i, u_i)."},
+          "support": {"type": "array", "items": {"type": "array", "items": {"type": "integer"}}},
+          "probabilities": {"type": "array", "items": {"type": "string"}, "description": "The law P, exact rationals summing to 1."}
+        }
+      }
+    },
+    "meta": {"type": "object"}
+  }
+}
