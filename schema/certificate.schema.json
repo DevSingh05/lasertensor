@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/DevSingh05/lasertensor/schema/certificate.schema.json",
   "title": "lasertensor Le Gall recursion certificate",
-  "description": "Rational witnesses for every node of Le Gall's recursion on powers 1, 2, 4, ... of a CW-like tensor family. Nothing here is trusted: lasertensor.verify rebuilds supports and leaf values from 'family' and checks every witness exactly. A file may also hold a JSON list of certificates.",
+  "description": "Rational witnesses for every node of Le Gall's recursion on powers 1, 2, 4, ... of a CW-like tensor family. Nothing here is trusted: lasertensor.verify rebuilds the family itself (by name for the built-ins W, CW(q), cw(q), C[x]/x^k; from 'tensor' and 'tensor_levels' otherwise), requires 'family' to equal the rebuilt one, and checks every witness exactly. rho must lie in [2, 3]. A file may also hold a JSON list of certificates.",
   "type": "object",
   "required": ["format", "kind", "family", "rho", "levels", "mode", "nodes"],
   "properties": {
@@ -21,7 +21,7 @@
         "edges": {"type": "array", "items": {"type": "integer", "minimum": 0},
                   "description": "edges[l] = size of the nonsingular pairing in block (0, l, D-l); 0 if absent. Palindromic."},
         "base_support": {"type": "array", "items": {"type": "array", "items": {"type": "integer"}}},
-        "rank_upper": {"type": ["integer", "null"], "description": "Upper bound on asymptotic rank; enables omega bounds."},
+        "rank_upper": {"type": ["integer", "null"], "description": "Must equal the derived bound: the built-in one, len(rank_decomposition), or assumed_rank_upper. Never trusted on its own."},
         "cyclic_symmetric": {"type": "boolean"},
         "note": {"type": "string"},
         "unit_blocks": {"type": "array", "description": "[[sorted triple], r]: all-positive base block restricting to <r>."}
@@ -41,6 +41,10 @@
         }
       }
     },
+    "tensor": {"$ref": "tensor.schema.json", "description": "Required for custom (non built-in) families: the tensor itself."},
+    "tensor_levels": {"type": "array", "items": {"type": "integer"}, "description": "Level of each basis vector (same on every leg). Required with 'tensor'."},
+    "rank_decomposition": {"type": "array", "description": "Optional, custom families: terms [u, v, w] (lists of rational strings) summing exactly to 'tensor'; proves rank_upper = number of terms."},
+    "assumed_rank_upper": {"type": "integer", "description": "Optional, custom families: a user-supplied asymptotic-rank bound. Omega bounds from it are reported as conditional."},
     "meta": {"type": "object"}
   }
 }

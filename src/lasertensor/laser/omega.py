@@ -17,7 +17,8 @@ def omega_upper_bound(tensor: Any, level: int, *, digits: int = 7, mode: str = "
     """Smallest ``rho`` (rounded up at ``digits`` decimals) with a verified proof of ``omega < rho``.
 
     Needs an asymptotic-rank upper bound (``family.rank_upper``), e.g. ``CW(q)`` (q + 2).
-    Returns the verified :class:`LaserResult`; ``result.omega_bound`` is the bound.
+    Returns the verified :class:`LaserResult`; ``result.omega_bound`` is the bound. If the rank
+    bound was user-supplied (not proved), only ``result.conditional_omega_bound`` is set.
     """
     fam = resolve_family(tensor)
     if fam.rank_upper is None:
@@ -54,7 +55,7 @@ def omega_upper_bound(tensor: Any, level: int, *, digits: int = 7, mode: str = "
     rho = Fraction(math.ceil(hi * scale), scale)
     for _ in range(10):
         res = laser_bound(fam, rho=frac_str(rho), level=level, mode=mode, source="search")
-        if res.verified and res.omega_bound is not None:
+        if res.verified and (res.omega_bound or res.conditional_omega_bound) is not None:
             return res
         rho += Fraction(1, scale)
     raise SearchFailed("could not certify near the float threshold", "increase digits or level")

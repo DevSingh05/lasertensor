@@ -246,7 +246,17 @@ def search(family: LaserFamily, rho: object, level: int, mode: str = "full", *,
                       "elapsed_s": round(time.monotonic() - t0, 3)})
         prev = curr
     meta = {"produced_by": "lasertensor.search", "status": "unverified", "uniform_fallback_nodes": fallbacks}
-    return Certificate(family, rho_f, levels, nodes, mode, meta)
+    return certificate_for(family, rho_f, levels, nodes, mode, meta)
+
+
+def certificate_for(family: LaserFamily, rho: Fraction, levels: list[int], nodes: dict, mode: str,
+                    meta: dict) -> Certificate:
+    """Wrap witnesses in a Certificate, embedding the tensor and rank data of custom families."""
+    if family.tensor is None:
+        return Certificate(family, rho, levels, nodes, mode, meta)
+    assumed = family.rank_upper if family.rank_status == "assumed" else None
+    return Certificate(family, rho, levels, nodes, mode, meta, family.tensor.to_json(),
+                       list(family.tensor_levels or []), family.rank_decomposition, assumed)
 
 
 def _uniform_value(S: list[Triple], vals: list[float]) -> float:

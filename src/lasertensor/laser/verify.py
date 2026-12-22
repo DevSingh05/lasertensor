@@ -15,6 +15,14 @@ witness ``(f, P)`` the checker:
 
 The top node at power ``m`` bounds ``log2 V_{rho/3}(T^{(x)m})``. Mode ``B``
 (Le Gall's Algorithm B) additionally requires ``P == Q``.
+
+Nothing structural is taken from the file. The family is rebuilt by name for
+built-ins (``W``, ``CW(q)``, ``cw(q)``, ``C[x]/x^k``) or from the embedded
+tensor and levels for custom families, and the file's family data must equal
+the rebuilt one. The asymptotic-rank bound used for omega claims is the
+built-in one, or the length of an embedded rank decomposition that is checked
+exactly; a user-supplied ``assumed_rank_upper`` only gives a conditional claim.
+``rho`` must lie in ``[2, 3]``.
 """
 
 from __future__ import annotations
@@ -28,8 +36,9 @@ from typing import Any
 from flint import arb
 
 from .._numbers import LN2, ball, enclosure, log2
-from ..errors import CertificateError
+from ..errors import CertificateError, LaserTensorError
 from .certificate import Certificate, Node, node_key
+from .family import LaserFamily
 
 Triple = tuple[int, int, int]
 
@@ -39,7 +48,53 @@ def _require(ok: bool, msg: str, hint: str = "") -> None:
         raise CertificateError(msg, hint or "the certificate does not prove the claimed bound; re-run the search")
 
 
+def trusted_family(cert: Certificate) -> LaserFamily:
+    """Rebuild the certificate's family independently of the file's family data.
+
+    Returns the rebuilt family, whose ``rank_upper`` / ``rank_status`` are derived,
+    never read from the file. Raises :class:`CertificateError` if the file's family
+    data differs from the rebuilt one.
+    """
+    f = cert.family
+    if cert.tensor is None:
+        try:
+            built = LaserFamily.by_name(f.name)
+        except LaserTensorError as e:
+            raise CertificateError(f"family {f.name!r} is not built in and the certificate embeds no tensor",
+                                   "custom-family certificates must carry 'tensor' and 'tensor_levels' "
+                                   "(laser_bound and search write them)") from e
+        _require(cert.rank_decomposition is None and cert.assumed_rank_upper is None,
+                 f"{f.name} is built in; the certificate must not carry its own rank data",
+                 "remove 'rank_decomposition' / 'assumed_rank_upper'")
+        _require(built.same_structure(f), f"family data in the file does not match built-in {built.name}",
+                 "D, edges, base_support, unit_blocks are fixed by the name; the file was altered")
+        _require(f.rank_upper == built.rank_upper,
+                 f"rank_upper {f.rank_upper} in the file differs from the proved bound {built.rank_upper} for {built.name}",
+                 "rank_upper is not read from certificates; the file was altered")
+        return built
+    from ..decomposition import LevelDecomposition
+    from ..tensor import Tensor
+
+    try:
+        T = Tensor.from_json(cert.tensor)
+        dec = LevelDecomposition.symmetric(T, [int(x) for x in (cert.tensor_levels or [])])
+        built = LaserFamily.from_decomposition(dec, name=f.name.removesuffix(" (custom)"),
+                                               rank_upper=cert.assumed_rank_upper,
+                                               rank_decomposition=cert.rank_decomposition)
+    except LaserTensorError as e:
+        raise CertificateError(f"embedded tensor does not give a valid family: {e.message}", e.hint) from e
+    _require(built.name == f.name, f"family name {f.name!r} does not match the rebuilt {built.name!r}",
+             "custom families may not use a built-in name")
+    _require(built.same_structure(f), "family data in the file does not match the embedded tensor",
+             "D, edges, base_support, unit_blocks are derived from 'tensor' and 'tensor_levels'")
+    _require(f.rank_upper == built.rank_upper,
+             f"rank_upper {f.rank_upper} in the file is not backed by the certificate",
+             "give 'rank_decomposition' (checked exactly) or 'assumed_rank_upper' (conditional)")
+    return built
+
+
 def check_witness(node: Node, S: list[Triple], mode: str, where: str) -> tuple[list[Fraction], list[Fraction], dict]:
+    """Exact checks on one node; returns (P, Q, marginals). Raises CertificateError."""
     _require(list(map(tuple, node.support)) == S, f"{where}: support mismatch",
              "node support must equal the family's sub-blocks in sorted order")
     labels = sorted({(i, x) for s in S for i, x in enumerate(s)})
@@ -81,18 +136,30 @@ def score(node: Node, S: list[Triple], values: list[arb], mode: str, where: str)
 
 @dataclass
 class LevelResult:
+    """Certified bounds at one power ``m`` of the tensor."""
+
     m: int
     log2_value: arb                 # ball for the lower bound on log2 V_tau(T^{(x)m})
     penalty: arb
     rate: arb                       # log2_value / (m * rho)
     margin: arb | None              # 2^{log2_value} - rank_upper^m
+    rank_status: str | None = None  # "proved" or "assumed"
+
+    @property
+    def proves_omega(self) -> bool:
+        """True if this power proves omega < rho unconditionally."""
+        return self.rank_status == "proved" and self.margin is not None and bool(self.margin > 0)
 
     def to_json(self) -> dict[str, Any]:
+        """JSON-ready dict with outward-rounded decimal enclosures."""
         out: dict[str, Any] = {"m": self.m, "log2_value": enclosure(self.log2_value),
                                "rate_lower": enclosure(self.rate), "penalty_bits": enclosure(self.penalty, 18)}
         if self.margin is not None:
             out["value_minus_rank"] = enclosure(self.margin, 12)
-            out["proves_omega_below_rho"] = bool(self.margin > 0)
+            if self.rank_status == "proved":
+                out["proves_omega_below_rho"] = bool(self.margin > 0)
+            else:
+                out["omega_below_rho_if_rank_assumption_holds"] = bool(self.margin > 0)
         return out
 
 
@@ -106,20 +173,47 @@ class Verification:
     block_values: dict[str, arb] = field(default_factory=dict)
     error: dict[str, str] | None = None
     optimality: dict[str, str] = field(default_factory=dict)
+    family: LaserFamily | None = None
+    """The family as rebuilt by the verifier (None if rebuilding failed)."""
+    assumptions: list[str] = field(default_factory=list)
 
     @property
     def best(self) -> LevelResult:
         """The power with the largest certified rate (every power's bound is valid)."""
         return max(self.levels.values(), key=lambda r: (r.rate.lower(), r.m))
 
+    @property
+    def omega_upper_bound(self) -> Fraction | None:
+        """``rho`` if some power proves omega < rho with a proved rank bound, else None."""
+        if self.ok and any(r.proves_omega for r in self.levels.values()):
+            return self.certificate.rho
+        return None
+
+    @property
+    def conditional_omega_upper_bound(self) -> Fraction | None:
+        """``rho`` if omega < rho follows from an *assumed* rank bound (see ``assumptions``)."""
+        if self.ok and any(r.rank_status == "assumed" and r.margin is not None and r.margin > 0
+                           for r in self.levels.values()):
+            return self.certificate.rho
+        return None
+
     def to_json(self) -> dict[str, Any]:
+        """JSON-ready summary: ``verified``, per-power bounds, ``best``, omega bound, errors."""
         c = self.certificate
         out: dict[str, Any] = {"verified": self.ok, "family": c.family.name, "rho": str(c.rho),
-                               "mode": c.mode, "levels": [r.to_json() for r in self.levels.values()]}
+                               "mode": c.mode, "levels": [r.to_json() for r in self.levels.values()],
+                               "assumptions": list(self.assumptions)}
+        if self.family is not None:
+            out["rank_upper"] = self.family.rank_upper
+            out["rank_status"] = self.family.rank_status
         if self.ok:
             b = self.best
             out["best"] = b.to_json()
-            out["omega_upper_bound"] = str(c.rho) if b.margin is not None and b.margin > 0 else None
+            ob = self.omega_upper_bound
+            out["omega_upper_bound"] = str(ob) if ob is not None else None
+            cb = self.conditional_omega_upper_bound
+            if cb is not None:
+                out["conditional_omega_upper_bound"] = str(cb)
         if self.error:
             out["error"] = self.error
         if self.optimality:
@@ -135,13 +229,22 @@ def verify(cert: Certificate, *, local_optimality: bool = False) -> Verification
         res.ok = True
     except CertificateError as e:
         res.error = e.to_dict()
+    except LaserTensorError as e:
+        res.error = CertificateError(e.message, e.hint).to_dict()
+    except (KeyError, ValueError, TypeError, ZeroDivisionError) as e:
+        res.error = CertificateError(f"malformed certificate: {type(e).__name__}: {e}",
+                                     "see schema/certificate.schema.json").to_dict()
     return res
 
 
 def _run(cert: Certificate, res: Verification, local_optimality: bool) -> None:
-    fam = cert.family
     _require(cert.mode in ("full", "B"), f"unknown mode {cert.mode!r}", "mode is 'full' or 'B'")
-    _require(cert.rho > 0, "rho must be positive")
+    _require(2 <= cert.rho <= 3, f"rho = {cert.rho} is outside [2, 3]",
+             "rho is an upper bound on omega, and 2 <= omega <= 3; use e.g. rho = 9/4")
+    fam = trusted_family(cert)
+    res.family = fam
+    if fam.rank_status == "assumed":
+        res.assumptions.append(f"asymptotic rank of {fam.name} <= {fam.rank_upper} (user-supplied, not proved)")
     expected = [2**j for j in range(len(cert.levels))]
     _require(cert.levels == expected, f"levels must be {expected}", "the recursion doubles: 1, 2, 4, 8, ...")
     rho = ball(cert.rho)
@@ -176,7 +279,7 @@ def _run(cert: Certificate, res: Verification, local_optimality: bool) -> None:
         margin = None
         if fam.rank_upper is not None:
             margin = (total * LN2).exp() - arb(fam.rank_upper) ** m
-        res.levels[m] = LevelResult(m, total, pen, total / (m * rho), margin)
+        res.levels[m] = LevelResult(m, total, pen, total / (m * rho), margin, fam.rank_status if margin is not None else None)
         prev = curr
     extra = set(cert.nodes) - used
     _require(not extra, f"unexpected nodes {sorted(extra)[:3]}", "remove nodes the family does not use")

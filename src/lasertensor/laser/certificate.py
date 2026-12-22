@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from .._numbers import frac_str, to_fraction
-from ..errors import CertificateError
+from ..errors import CertificateError, LaserTensorError
 from .family import LaserFamily
 
 CERT_FORMAT = "lasertensor.certificate/1"
@@ -32,18 +32,22 @@ CERT_FORMAT = "lasertensor.certificate/1"
 
 @dataclass
 class Node:
+    """Witness for one node: product-form factors (defining Q) and a law P on the node's support."""
+
     labels: list[tuple[int, int]]
     factors: list[Fraction]
     support: list[tuple[int, int, int]]
     probabilities: list[Fraction]
 
     def to_json(self) -> dict[str, Any]:
+        """JSON-ready dict with rationals as strings."""
         return {"labels": [list(x) for x in self.labels], "factors": [frac_str(f) for f in self.factors],
                 "support": [list(s) for s in self.support],
                 "probabilities": [frac_str(p) for p in self.probabilities]}
 
     @classmethod
     def from_json(cls, d: dict[str, Any]) -> Node:
+        """Inverse of :meth:`to_json`."""
         try:
             return cls([tuple(x) for x in d["labels"]], [Fraction(f) for f in d["factors"]],  # type: ignore[misc]
                        [tuple(s) for s in d["support"]],  # type: ignore[misc]
@@ -54,15 +58,31 @@ class Node:
 
 @dataclass
 class Certificate:
+    """Witnesses for one run of the recursion.
+
+    ``family`` is informational: :func:`~lasertensor.laser.verify.verify` never
+    trusts it. Built-in families (``W``, ``CW(q)``, ``cw(q)``, ``C[x]/x^k``) are
+    rebuilt from their name; any other family must embed its ``tensor`` (JSON)
+    and ``tensor_levels``, from which the family is rebuilt and checked.
+    ``rank_decomposition`` (optional, list of ``[u, v, w]``) is checked exactly
+    and proves an asymptotic-rank bound for custom tensors; ``assumed_rank_upper``
+    is an unproved user input and only yields *conditional* omega bounds.
+    """
+
     family: LaserFamily
     rho: Fraction
     levels: list[int]
     nodes: dict[str, Node]
     mode: str = "full"
     meta: dict[str, Any] = field(default_factory=dict)
+    tensor: dict[str, Any] | None = None
+    tensor_levels: list[int] | None = None
+    rank_decomposition: list[Any] | None = None
+    assumed_rank_upper: int | None = None
 
     @property
     def limit(self) -> int:
+        """Largest power analysed."""
         return max(self.levels)
 
     def truncate(self, level: int) -> Certificate:
@@ -70,22 +90,46 @@ class Certificate:
         levels = [m for m in self.levels if m <= level]
         nodes = {k: Node(list(v.labels), list(v.factors), list(v.support), list(v.probabilities))
                  for k, v in self.nodes.items() if int(k.split(":")[0]) <= level}
-        return Certificate(self.family, self.rho, levels, nodes, self.mode, dict(self.meta))
+        return Certificate(self.family, self.rho, levels, nodes, self.mode, dict(self.meta), self.tensor,
+                           self.tensor_levels, self.rank_decomposition, self.assumed_rank_upper)
 
     def to_json(self) -> dict[str, Any]:
-        return {"format": CERT_FORMAT, "kind": "legall-recursion", "family": self.family.to_json(),
-                "rho": frac_str(self.rho), "levels": list(self.levels), "mode": self.mode,
-                "meta": dict(self.meta), "nodes": {k: n.to_json() for k, n in self.nodes.items()}}
+        """JSON-ready dict in the ``lasertensor.certificate/1`` format."""
+        out: dict[str, Any] = {"format": CERT_FORMAT, "kind": "legall-recursion", "family": self.family.to_json(),
+                               "rho": frac_str(self.rho), "levels": list(self.levels), "mode": self.mode,
+                               "meta": dict(self.meta)}
+        if self.tensor is not None:
+            out["tensor"] = self.tensor
+            out["tensor_levels"] = list(self.tensor_levels or [])
+        if self.rank_decomposition is not None:
+            out["rank_decomposition"] = self.rank_decomposition
+        if self.assumed_rank_upper is not None:
+            out["assumed_rank_upper"] = self.assumed_rank_upper
+        out["nodes"] = {k: n.to_json() for k, n in self.nodes.items()}
+        return out
 
     @classmethod
     def from_json(cls, d: dict[str, Any]) -> Certificate:
+        """Parse a ``lasertensor.certificate/1`` dict (no mathematical checks; see :func:`verify`)."""
         if d.get("format") != CERT_FORMAT:
             raise CertificateError(f"unknown certificate format {d.get('format')!r}",
                                    f"expected {CERT_FORMAT!r}; paper files load with load_paper_certificates()")
-        return cls(LaserFamily.from_json(d["family"]), to_fraction(str(d["rho"])), [int(m) for m in d["levels"]],
-                   {k: Node.from_json(v) for k, v in d["nodes"].items()}, d.get("mode", "full"), d.get("meta", {}))
+        try:
+            ar = d.get("assumed_rank_upper")
+            return cls(LaserFamily.from_json(d["family"]), to_fraction(str(d["rho"])), [int(m) for m in d["levels"]],
+                       {k: Node.from_json(v) for k, v in d["nodes"].items()}, d.get("mode", "full"), d.get("meta", {}),
+                       d.get("tensor"), d.get("tensor_levels"), d.get("rank_decomposition"),
+                       int(ar) if ar is not None else None)
+        except CertificateError:
+            raise
+        except LaserTensorError as e:
+            raise CertificateError(f"invalid family data: {e.message}", e.hint) from e
+        except (KeyError, TypeError, ValueError, ZeroDivisionError) as e:
+            raise CertificateError(f"malformed certificate: {type(e).__name__}: {e}",
+                                   "see schema/certificate.schema.json") from e
 
     def save(self, path: str | Path) -> Path:
+        """Write JSON (gzip-compressed if the name ends in .gz). Returns the path."""
         p = Path(path)
         text = json.dumps(self.to_json(), separators=(",", ":"))
         if p.suffix == ".gz":
@@ -96,6 +140,7 @@ class Certificate:
 
     @classmethod
     def load(cls, path: str | Path) -> Certificate:
+        """Read a certificate from .json or .json.gz."""
         return cls.from_json(_read_json(path))
 
 
@@ -116,6 +161,7 @@ def load_certificates(path: str | Path) -> list[Certificate]:
 
 
 def save_certificates(certs: list[Certificate], path: str | Path) -> Path:
+    """Write a JSON list of certificates (gzip if the name ends in .gz)."""
     p = Path(path)
     text = json.dumps([c.to_json() for c in certs], separators=(",", ":"))
     if p.suffix == ".gz":
@@ -146,6 +192,7 @@ def _norm_key(rest: str) -> str:
 
 
 def node_key(m: int, t: tuple[int, int, int] | None) -> str:
+    """Key of a node in ``Certificate.nodes``: ``"m:top"`` or ``"m:(a, b, c)"``."""
     return f"{m}:top" if t is None else f"{m}:{t}"
 
 

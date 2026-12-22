@@ -87,7 +87,9 @@ def cmd_verify(a: argparse.Namespace) -> dict[str, Any]:
         c = r.certificate
         if r.ok:
             b = r.best
-            extra = "  proves omega < rho" if b.margin is not None and b.margin > 0 else ""
+            extra = ("  proves omega < rho" if r.omega_upper_bound is not None else
+                     "  omega < rho IF the user-supplied rank bound holds" if r.conditional_omega_upper_bound is not None
+                     else "")
             text.append(f"OK   {c.family.name:>10} rho={c.rho} mode={c.mode} power={b.m}: "
                         f"log2 V >= {b.to_json()['log2_value']['lower']}, rate >= {b.to_json()['rate_lower']['lower']}{extra}")
         else:

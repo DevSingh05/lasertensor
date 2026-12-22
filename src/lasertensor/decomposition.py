@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from itertools import product
 from math import lcm
+from typing import Any
 
 from .errors import NotLaserReady
 from .tensor import Index, Tensor
@@ -137,12 +138,14 @@ class LevelDecomposition:
         return cls(T, (list(levels), list(levels), list(levels)))
 
     def parts(self, leg: int) -> dict[int, list[int]]:
+        """Level -> basis indices with that level, on one leg."""
         out: dict[int, list[int]] = {}
         for x, lv in enumerate(self.levels[leg]):
             out.setdefault(lv, []).append(x)
         return dict(sorted(out.items()))
 
     def block_support(self) -> list[Index]:
+        """Sorted level triples of the nonzero blocks."""
         return sorted({tuple(self.levels[t][k[t]] for t in range(3)) for k in self.tensor.support})  # type: ignore[misc]
 
     def blocks(self) -> dict[Index, Tensor]:
@@ -154,10 +157,12 @@ class LevelDecomposition:
         return dict(self._blocks)
 
     def block(self, levels: Sequence[int]) -> Tensor:
+        """The block at a level triple, reindexed (possibly zero)."""
         P = [self.parts(t) for t in range(3)]
         return self.tensor.subtensor([P[t].get(levels[t], []) for t in range(3)])
 
     def totals(self) -> set[int]:
+        """Set of level totals of the nonzero blocks."""
         return {sum(b) for b in self.block_support()}
 
     def is_tight(self) -> bool:
@@ -173,11 +178,13 @@ class LevelDecomposition:
             lv.append([sum(self.levels[t][(x // d**p) % d] for p in range(n)) for x in range(d**n)])
         return LevelDecomposition(T, tuple(lv))  # type: ignore[arg-type]
 
-    def laser_family(self, name: str | None = None):  # noqa: ANN201
+    def laser_family(self, name: str | None = None, rank_upper: int | None = None,  # noqa: ANN201
+                     rank_decomposition: Any = None):
         """Check the Le Gall recursion's hypotheses and return a :class:`LaserFamily`."""
         from .laser.family import LaserFamily
 
-        return LaserFamily.from_decomposition(self, name=name)
+        return LaserFamily.from_decomposition(self, name=name, rank_upper=rank_upper,
+                                              rank_decomposition=rank_decomposition)
 
 
 def find_level_decompositions(T: Tensor, max_level: int = 8) -> list[LevelDecomposition]:
