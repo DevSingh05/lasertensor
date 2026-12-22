@@ -161,14 +161,14 @@ pathGHZ,hypergraph,"dyadic edges [0, 1, 1], GHZ log 1",,,True,exact,R,0.99999999
 wireGHZ,hypergraph,"dyadic edges [0, 0, 1], GHZ log 3",,,True,exact,R,1.4999999999,1.5000000001,0.0000000000,inverse,inverse,,
 triangleGHZ,hypergraph,"dyadic edges [1, 1, 1], GHZ log 1",,,True,exact,R,1.4444444444,1.4444444445,0.0000000000,inverse,inverse,,
 skewGHZ,hypergraph,"dyadic edges [1, 2, 3], GHZ log 6",,,True,exact,R,4.4994126549,4.4994126550,0.0000000000,inverse,inverse,,
-grpC3,group,C3,3^3,,,exact,S,0.7044277780,0.7044277781,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),3
-grpC4,group,C4,4^3,,,exact,S,0.8888888888,0.8888888889,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),4
-grpS_3,group,S_3,6^3,,,exact,S,1.2250427684,1.2250427685,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),6
-grpD8,group,D8,8^3,,,exact,S,1.3912926446,1.3912926447,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),8
-grpQ8,group,Q8,8^3,,,exact,S,1.3912926446,1.3912926447,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),8
-grpA4,group,A4,12^3,,,exact,S,1.7297212176,1.7297212177,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),12
-grpS_4,group,S_4,24^3,,,exact,S,2.1903059593,2.1903059594,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),24
-grpA5,group,A5,60^3,,,exact,S,2.8463546883,2.8463546884,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),60
+grpC3,group,C[C3],3^3,,,exact,S,0.7044277780,0.7044277781,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),3
+grpC4,group,C[C4],4^3,,,exact,S,0.8888888888,0.8888888889,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),4
+grpS_3,group,C[S_3],6^3,,,exact,S,1.2250427684,1.2250427685,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),6
+grpD8,group,C[D8],8^3,,,exact,S,1.3912926446,1.3912926447,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),8
+grpQ8,group,C[Q8],8^3,,,exact,S,1.3912926446,1.3912926447,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),8
+grpA4,group,C[A4],12^3,,,exact,S,1.7297212176,1.7297212177,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),12
+grpS_4,group,C[S_4],24^3,,,exact,S,2.1903059593,2.1903059594,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),24
+grpA5,group,C[A5],60^3,,,exact,S,2.8463546883,2.8463546884,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),60
 wire2,sum,three orientations of pairing 2,,,,exact,S,1.0377611114,1.0377611115,0.0000000000,balance,tripod,,
 wire3,sum,three orientations of pairing 3,,,,exact,S,1.2327486116,1.2327486117,0.0000000000,balance,tripod,,
 wire4,sum,three orientations of pairing 4,,,,exact,S,1.3710944447,1.3710944448,0.0000000000,balance,tripod,,

@@ -35,5 +35,16 @@ for c in certs:
     assert r.ok, (c.family.name, c.rho, r.error)
 save_certificates(certs, out / "certificates.json.gz")
 shutil.copy(P2 / "support_cert.json", out / "support_cert.json")
-shutil.copy(P2 / "catalogue.csv", out / "catalogue.csv")
+# Group-algebra rows name the group ("A4"); write the tensor as "C[A4]" so that
+# lasertensor.parse_name builds the group algebra, not the null algebra A_4.
+with open(P2 / "catalogue.csv", newline="") as fh:
+    lines = fh.read().splitlines(keepends=True)
+fixed = []
+for line in lines:
+    f = line.split(",")
+    if len(f) > 2 and f[1] == "group" and not f[2].startswith("C["):
+        f[2] = f"C[{f[2]}]"
+    fixed.append(",".join(f))
+with open(out / "catalogue.csv", "w", newline="") as fh:
+    fh.write("".join(fixed))
 print(len(certs), "certificates written to", out)

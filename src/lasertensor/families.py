@@ -20,6 +20,7 @@ decomposition used by the laser method, when there is one.
 from __future__ import annotations
 
 from collections.abc import Callable
+from fractions import Fraction
 from typing import Any
 
 from .errors import InvalidTensor
@@ -145,6 +146,90 @@ FAMILIES: dict[str, dict[str, Any]] = {
 }
 
 
+# ------------------------------------------------------------ group algebras
+def _perm_group(gens: list[tuple[int, ...]]) -> list[tuple[int, ...]]:
+    n = len(gens[0])
+    e = tuple(range(n))
+    seen = {e}
+    frontier = [e]
+    while frontier:
+        nxt = []
+        for g in frontier:
+            for h in gens:
+                gh = tuple(g[h[i]] for i in range(n))
+                if gh not in seen:
+                    seen.add(gh)
+                    nxt.append(gh)
+        frontier = nxt
+    return sorted(seen)
+
+
+def _group_table(name: str) -> tuple[list[Any], Any, Any]:
+    """(elements, multiply, identity) for C<n>, S_<n>, A<n>, D<2n>, Q8."""
+    import re
+    from itertools import permutations as perms
+
+    n = name.replace("_", "")
+    if n == "Q8":
+        # quaternion units as (sign, unit) with unit in 1, i, j, k
+        tab = {("1", u): (1, u) for u in "1ijk"} | {(u, "1"): (1, u) for u in "1ijk"}
+        tab |= {("i", "i"): (-1, "1"), ("j", "j"): (-1, "1"), ("k", "k"): (-1, "1"),
+                ("i", "j"): (1, "k"), ("j", "k"): (1, "i"), ("k", "i"): (1, "j"),
+                ("j", "i"): (-1, "k"), ("k", "j"): (-1, "i"), ("i", "k"): (-1, "j")}
+        els = [(s, u) for s in (1, -1) for u in "1ijk"]
+
+        def mul_q(a: Any, b: Any) -> Any:
+            s, u = tab[a[1], b[1]]
+            return (a[0] * b[0] * s, u)
+
+        return els, mul_q, (1, "1")
+    m = re.fullmatch(r"([CSAD])(\d+)", n)
+    if not m:
+        raise InvalidTensor(f"unknown group {name!r}", "groups: C<n>, S_<n>, A<n>, D<2n> (order 2n), Q8; e.g. C[S_3]")
+    kind, k = m.group(1), int(m.group(2))
+    if kind == "C":
+        gens = [tuple((i + 1) % k for i in range(k))]
+        els = _perm_group(gens) if k > 1 else [(0,)]
+    elif kind in "SA":
+        if k > 6:
+            raise InvalidTensor(f"{kind}{k} is too large here", "use k <= 6")
+        allp = sorted(perms(range(k)))
+        if kind == "S":
+            els = allp
+        else:
+            def sign(p: tuple[int, ...]) -> int:
+                return (-1) ** sum(1 for i in range(k) for j in range(i + 1, k) if p[i] > p[j])
+            els = [p for p in allp if sign(p) == 1]
+    else:
+        if k % 2 or k < 4:
+            raise InvalidTensor("D<m> needs even order m >= 4", "D8 is the symmetry group of a square")
+        r = k // 2
+        els = _perm_group([tuple((i + 1) % r for i in range(r)), tuple((-i) % r for i in range(r))])
+    size = len(els[0])
+
+    def mul_p(a: Any, b: Any) -> Any:
+        return tuple(a[b[i]] for i in range(size))
+
+    return els, mul_p, tuple(range(size))
+
+
+def group_algebra(group: str) -> Tensor:
+    """Structure tensor of the group algebra C[G]: ``sum_{g h k = 1} e_g (x) e_h (x) e_k``.
+
+    ``group`` is ``"C<n>"``, ``"S_<n>"``, ``"A<n>"``, ``"D<2n>"`` or ``"Q8"`` (e.g. ``"A4"``).
+    The tensor is cyclically symmetric; its rate is paper 2's ``log2(sum_i d_i^omega)/omega``.
+    """
+    els, mul, e = _group_table(group)
+    idx = {g: i for i, g in enumerate(els)}
+    inv = {g: next(h for h in els if mul(g, h) == e) for g in els}
+    ent = {}
+    for g in els:
+        for h in els:
+            ent[(idx[g], idx[h], idx[inv[mul(g, h)]])] = Fraction(1)
+    N = len(els)
+    return Tensor(ent, (N, N, N), name=f"C[{group}]")
+
+
 def make(name: str, *params: int) -> Tensor:
     """Build a family member by name, e.g. ``make("CW", 5)`` or ``make("matmul", 2, 2, 2)``."""
     key = {k.lower(): k for k in FAMILIES}.get(name.lower())
@@ -160,10 +245,16 @@ def make(name: str, *params: int) -> Tensor:
 
 
 def parse_name(text: str) -> Tensor:
-    """Parse ``"W"``, ``"CW5"``, ``"CW(5)"``, ``"cw3"``, ``"matmul(2,2,2)"``, ``"unit4"``, ``"A2"``."""
+    """Parse ``"W"``, ``"CW5"``, ``"CW(5)"``, ``"cw3"``, ``"matmul(2,2,2)"``, ``"unit4"``, ``"A2"``, ``"C[A4]"``.
+
+    ``A<q>`` is the null algebra A_q; a group algebra is written ``C[G]`` (``"C[A4]"``, ``"C[S_3]"``).
+    """
     import re
 
     t = text.strip()
+    g = re.fullmatch(r"C\[\s*([A-Za-z_0-9]+)\s*\]", t)
+    if g:
+        return group_algebra(g.group(1))
     aliases = {"A": "null_algebra", "tr": "truncated_polynomial", "P": "truncated_polynomial",
                "<": "matmul", "MM": "matmul"}
     m = re.fullmatch(r"([A-Za-z_<]+?)\(?\s*([\d,\s]*)\)?>?", t)

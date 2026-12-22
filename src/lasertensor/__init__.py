@@ -3,9 +3,14 @@
 Conventions
 -----------
 * Tensors have three legs (parties) and rational coefficients; see :class:`Tensor`.
-* ``omega`` is the matrix-multiplication exponent. ``rho`` is the value of omega
-  used inside an analysis (a bound on ``V_{rho/3}``); a rate bound computed at
-  ``rho`` holds whenever ``omega <= rho``. Pass exact values: ``"9/4"``, ``"2.371339"``.
+* ``omega`` is the matrix-multiplication exponent; omega and rho inputs must lie in [2, 3].
+  ``rho`` is the value of omega used inside an analysis (a bound on ``V_{rho/3}``). A bound
+  computed at x keeps holding when omega moves in one direction only: laser bounds and
+  lower bounds ``log2 Q~/omega`` whenever ``omega <= x``, upper bounds ``log2 R~/omega``
+  whenever ``omega >= x``; quantum-functional bounds hold for every omega. Each
+  :class:`Bound` records its ``validity``; ``RateBounds.interval`` is for omega = x exactly
+  and ``RateBounds.under("omega<=x")`` gives the one-sided version.
+  Pass exact values: ``"9/4"``, ``"2.371339"``.
 * ``r(T)``, the *rate*, is ``sup log2 N / n`` over ``<N,N,N> ≲ T^{(x)n}``: bits of
   square matrix side per copy of T. ``r(<n,n,n>) = log2 n``.
 * The *value* ``V_tau(T)`` is Coppersmith-Winograd's; for symmetric T,
@@ -17,7 +22,7 @@ Main API
 Tensors:      Tensor, Tensor.from_support/from_array/from_json, .kron (@), .power (**),
               .direct_sum, .restrict, .zero_out, .subtensor, .permute, .cyclic,
               .cyclic_symmetrisation, .flattening_ranks, verify_decomposition
-Families:     matmul, unit, W, CW, cw, truncated_polynomial, null_algebra, make, parse_name,
+Families:     matmul, unit, W, CW, cw, truncated_polynomial, null_algebra, group_algebra, make, parse_name,
               strassen_decomposition, qutrit_strata
 Structure:    LevelDecomposition, find_level_decompositions, is_tight, tight_labels
 Laser:        laser_bound(T, omega=..., level=...) -> LaserResult (.verified, .value, .exact,
@@ -46,6 +51,8 @@ from .catalogue import catalogue, lookup
 from .decomposition import LevelDecomposition, find_level_decompositions, is_free, is_tight, tight_labels
 from .errors import (
     CertificateError,
+    InconsistentBounds,
+    InvalidOmega,
     InvalidTensor,
     LaserTensorError,
     NotLaserReady,
@@ -56,6 +63,7 @@ from .families import (
     CW,
     W,
     cw,
+    group_algebra,
     make,
     matmul,
     null_algebra,
@@ -93,9 +101,9 @@ __version__ = "0.1.0"
 
 __all__ = [
     "CW", "Certificate", "CertificateError", "InvalidTensor", "LaserFamily", "LaserResult",
-    "LaserTensorError", "LevelDecomposition", "NotLaserReady", "RateBounds", "SearchFailed",
+    "InconsistentBounds", "InvalidOmega", "LaserTensorError", "LevelDecomposition", "NotLaserReady", "RateBounds", "SearchFailed",
     "SearchTimeout", "Tensor", "Verification", "W", "catalogue", "cw", "find_level_decompositions",
-    "is_free", "is_tight", "laser_bound", "load_certificates", "lookup", "make", "matmul", "null_algebra",
+    "is_free", "is_tight", "laser_bound", "load_certificates", "lookup", "make", "matmul", "group_algebra", "null_algebra",
     "omega_upper_bound", "optimise_support_witness", "parse_name", "quantum_upper_bound", "qutrit_strata",
     "rate_bounds", "sandwich", "save_certificates", "search", "strassen_decomposition", "support_bounds",
     "support_lower_bound", "sweep", "tight_labels", "truncated_polynomial", "unit", "verify",
