@@ -147,7 +147,7 @@ def test_canonical_numbers_still_parse():
 
 
 def test_readme_and_sdist_settings():
-    readme = (ROOT / "README.md").read_text()
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "about 25 s" in readme and "`bounds` found" in readme
-    py = (ROOT / "pyproject.toml").read_text()
+    py = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert '"docs/preview.md"' in py and '"ruff==' in py

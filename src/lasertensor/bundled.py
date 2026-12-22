@@ -40,10 +40,10 @@ def find(family: str, rho: Fraction, level: int, mode: str = "full") -> Certific
 
 @lru_cache(maxsize=1)
 def support_witnesses() -> dict[str, Any]:
-    return json.loads(_path("support_cert.json").read_text())
+    return json.loads(_path("support_cert.json").read_text(encoding="utf-8"))
 
 
 @lru_cache(maxsize=1)
 def catalogue_rows() -> tuple[dict[str, str], ...]:
-    with _path("catalogue.csv").open() as f:
+    with _path("catalogue.csv").open(encoding="utf-8") as f:
         return tuple(csv.DictReader(f))

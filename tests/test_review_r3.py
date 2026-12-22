@@ -79,7 +79,7 @@ def test_verify_directory_and_missing_file(tmp_path, capsys):
 
 def test_empty_list_rejected_by_loader(tmp_path):
     p = tmp_path / "e.json"
-    p.write_text("[]")
+    p.write_text("[]", encoding="utf-8")
     with pytest.raises(lt.CertificateError, match="empty"):
         lt.load_certificates(p)
     g = tmp_path / "e.json.gz"
@@ -161,7 +161,7 @@ def test_tensor_name_does_not_leak(capsys, tmp_path):
     rows = lt.sweep([T], level=4)
     assert rows[0]["tensor"] == "W" and rows[0]["fingerprint"] == lt.W().fingerprint()
     p = tmp_path / "t.json"
-    p.write_text(json.dumps(T.to_json()))
+    p.write_text(json.dumps(T.to_json()), encoding="utf-8")
     code, out = run_cli(["bounds", str(p)], capsys)
     assert code == 0 and out.startswith("W [") and "CW(5)" not in out
     U = lt.Tensor.from_support([(0, 0, 0), (1, 1, 1), (0, 1, 1)], (2, 2, 2), name="CW(5)")
@@ -218,7 +218,7 @@ def test_results_independent_of_caller_precision():
 
 # 10 --------------------------------------------------------- README renders
 def test_readme_table_is_contiguous_and_links_absolute():
-    text = (ROOT / "README.md").read_text()
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
     lines = text.splitlines()
     start = next(i for i, ln in enumerate(lines) if ln.startswith("| Result | Source"))
     end = start
@@ -297,21 +297,21 @@ def test_bounds_text_states_assumptions(capsys):
 
 @pytest.mark.skipif(not (ROOT / ".github").is_dir(), reason="needs the git checkout (.github is not in the sdist)")
 def test_packaging_metadata():
-    text = (ROOT / "pyproject.toml").read_text()
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert '"scripts"' in text and 'license = "MIT AND CC-BY-4.0"' in text
     for wf in (ROOT / ".github/workflows").glob("*.yml"):
-        y = wf.read_text()
+        y = wf.read_text(encoding="utf-8")
         assert re.search(r"^permissions:\n  contents: read", y, re.M), wf
         for use in re.findall(r"uses: (\S+)", y):
             assert re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", use), use
-    assert "ruff format --check" in (ROOT / ".github/workflows/tests.yml").read_text()
+    assert "ruff format --check" in (ROOT / ".github/workflows/tests.yml").read_text(encoding="utf-8")
 
 
 def test_schemas_validate_certificates_locally():
     jsonschema = pytest.importorskip("jsonschema")
     referencing = pytest.importorskip("referencing")
-    cs = json.loads((ROOT / "schema/certificate.schema.json").read_text())
-    ts = json.loads((ROOT / "schema/tensor.schema.json").read_text())
+    cs = json.loads((ROOT / "schema/certificate.schema.json").read_text(encoding="utf-8"))
+    ts = json.loads((ROOT / "schema/tensor.schema.json").read_text(encoding="utf-8"))
     assert cs["$id"].startswith("https://raw.githubusercontent.com/DevSingh05/lasertensor/main/schema/")
     reg = referencing.Registry().with_resources([(s["$id"], referencing.Resource.from_contents(s)) for s in (cs, ts)])
     val = jsonschema.Draft202012Validator(cs, registry=reg)

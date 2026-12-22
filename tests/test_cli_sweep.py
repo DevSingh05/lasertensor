@@ -54,7 +54,7 @@ def test_cli_info_bounds_catalogue(capsys):
 
 def test_cli_tensor_file(capsys, tmp_path):
     p = tmp_path / "t.json"
-    p.write_text(json.dumps(lt.CW(2).to_json()))
+    p.write_text(json.dumps(lt.CW(2).to_json()), encoding="utf-8")
     code, out = run(capsys, "rate", str(p), "--level", "2", "--json")
     assert code == 0 and json.loads(out)["verified"]
 

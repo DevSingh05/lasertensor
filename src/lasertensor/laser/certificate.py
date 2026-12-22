@@ -174,7 +174,7 @@ class Certificate:
         if p.suffix == ".gz":
             p.write_bytes(gzip.compress(text.encode(), mtime=0))
         else:
-            p.write_text(text)
+            p.write_text(text, encoding="utf-8")
         return p
 
     @classmethod
@@ -218,7 +218,7 @@ def save_certificates(certs: list[Certificate], path: str | Path) -> Path:
     if p.suffix == ".gz":
         p.write_bytes(gzip.compress(text.encode(), mtime=0))
     else:
-        p.write_text(text)
+        p.write_text(text, encoding="utf-8")
     return p
 
 
