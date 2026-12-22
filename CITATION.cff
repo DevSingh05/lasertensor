@@ -7,5 +7,7 @@ authors:
     given-names: Dev Pratap
 version: 0.1.0
 date-released: 2026-12-22
-license: MIT
+license:
+  - MIT
+  - CC-BY-4.0
 repository-code: "https://github.com/DevSingh05/lasertensor"

@@ -40,7 +40,7 @@ Output:
 ```text
 True 213552411994547/500000000000000 0.427104823989094
 r(W) >= 0.427104823989094 assuming omega <= 9/4
-RateBounds(tensor: 0.6687954689 <= r <= 0.7044277781 at omega=9/4)
+RateBounds(tensor: 0.6687954689 <= r <= 0.7044277781 if omega = 9/4 exactly)
 ```
 
 ## Conventions
@@ -49,8 +49,13 @@ RateBounds(tensor: 0.6687954689 <= r <= 0.7044277781 at omega=9/4)
 * `matmul(l, m, n)` is ⟨l,m,n⟩ = Σ e_ij ⊗ e_jk ⊗ e_ki. `W()` is e_100 + e_010 + e_001.
 * `r(T)`, the *rate*, is the supremum of log₂N / n over ⟨N,N,N⟩ ≲ T^⊗n: bits of square matrix
   side per copy of T. So r(⟨n,n,n⟩) = log₂ n.
-* `omega` is the exponent ω. `rho` is the value of ω used inside an analysis (it bounds V_{ρ/3}). A
-  rate bound computed at ρ holds whenever ω ≤ ρ. Pass exact values as strings: `"9/4"`, `"2.371339"`.
+* `omega` is the exponent ω, and every ω or ρ input must lie in [2, 3]. `rho` is the value of ω used
+  inside an analysis (it bounds V_{ρ/3}). Which way a bound computed at x stays valid depends on its
+  form: laser bounds and lower bounds log₂Q̃/ω hold whenever ω ≤ x; upper bounds log₂R̃/ω hold
+  whenever ω ≥ x; quantum-functional bounds and exact formulas hold for every ω. `RateBounds`
+  records this for each bound: its `interval` is for ω = x exactly, and `under("omega<=x")` /
+  `under("omega>=x")` give what holds if only the inequality is known. Pass exact values as strings:
+  `"9/4"`, `"2.371339"`.
 * The *value* V_τ(T) is Coppersmith–Winograd's. For symmetric T, log₂ V_{ω/3}(T) = ω · r(T).
 * All logarithms are base 2.
 
@@ -191,13 +196,15 @@ If you use this package, cite the papers whose methods and certificates it imple
 * D. P. Singh, *The matrix-multiplication spectrum of small tensors after ω = 9/4*, 2026,
   [github.com/DevSingh05/tensor-geometry, tag spectrum-v1](https://github.com/DevSingh05/tensor-geometry/tree/spectrum-v1).
 
-The bundled data (`src/lasertensor/data/`: the certificates, `catalogue.csv` and `support_cert.json`)
-is converted from the `papers/` folder of those two tags by `scripts/build_bundled.py`. That folder is
-licensed CC BY 4.0 (see `LICENSE-papers` in the tensor-geometry repository), © 2026 Dev Pratap Singh;
-if you reuse the data, credit the two papers above.
+The bundled data (`src/lasertensor/data/certificates.json.gz`, `catalogue.csv` and
+`support_cert.json`) is converted by `scripts/build_bundled.py` from the compute data of those two
+papers, by Dev Pratap Singh. As distributed in this package it is licensed CC BY 4.0, not MIT; see
+[`LICENSE-data`](LICENSE-data), which lists the files and the changes made. If you reuse the data,
+credit the two papers above.
 
 I used AI tools (Claude and GPT-6.3 Astra) to help with computations and drafting.
 
 ## License
 
-MIT. Author: Dev Pratap Singh.
+Code: MIT ([`LICENSE`](LICENSE)). Bundled data files: CC BY 4.0 ([`LICENSE-data`](LICENSE-data)).
+SPDX: `MIT AND CC-BY-4.0`. Author: Dev Pratap Singh.

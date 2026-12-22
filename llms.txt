@@ -2,11 +2,11 @@
 
 > Python library: laser method (Coppersmith-Winograd, Le Gall recursion) and matrix-multiplication rates of three-party tensors, with exact certificates checked in rational + Arb ball arithmetic. pip install lasertensor (deps: python-flint, numpy).
 
-Conventions: r(T) = sup log2 N / n over <N,N,N> ≲ T^(x)n (bits of matrix side per copy). omega = exponent; rho = omega value used inside an analysis (bound valid when omega <= rho). Exact numbers as strings ("9/4"). Logs base 2. V_tau = CW value; log2 V_{omega/3}(T) = omega r(T) for symmetric T.
+Conventions: r(T) = sup log2 N / n over <N,N,N> ≲ T^(x)n (bits of matrix side per copy). omega = exponent; rho = omega value used inside an analysis; omega/rho inputs must be in [2, 3]. Direction matters: laser and log2 Q~/omega lower bounds at x hold when omega <= x; log2 R~/omega upper bounds hold when omega >= x; quantum-functional bounds hold for all omega. RateBounds.interval is for omega = x exactly; RateBounds.under("omega<=x"|"omega>=x") gives the one-sided bounds; each Bound has .validity. Exact numbers as strings ("9/4"). Logs base 2. V_tau = CW value; log2 V_{omega/3}(T) = omega r(T) for symmetric T.
 
 ## API
 - Tensor(entries_dict, shape) / Tensor.from_support(list) / from_array / from_json; @ (kron), ** (power), direct_sum, restrict(A,B,C), zero_out, subtensor, permute, cyclic, cyclic_symmetrisation, flattening_ranks
-- families: W(), CW(q), cw(q), matmul(l,m,n), unit(r), truncated_polynomial(k), null_algebra(q), parse_name("CW5"), strassen_decomposition(), qutrit_strata()
+- families: W(), CW(q), cw(q), matmul(l,m,n), unit(r), truncated_polynomial(k), null_algebra(q), group_algebra("A4"), parse_name("CW5" | "C[A4]"), strassen_decomposition(), qutrit_strata()
 - laser_bound(T, omega="9/4" | rho=..., level=8, mode="full"|"B", levels=None, rank_upper=None, rank_decomposition=None, source="auto"|"bundled"|"search", time_budget=None) -> LaserResult: .verified .value (float, rounded down) .exact (Fraction) .claim .omega_bound .conditional_omega_bound .assumptions .certificate .verify() .table() .to_json() .save(path)
 - omega_upper_bound(CW(q), level) -> verified LaserResult with smallest certified rho
 - verify(certificate) -> Verification(.ok, .error, .levels, .best); Certificate.load/save; load_certificates(path)
@@ -25,6 +25,7 @@ lasertensor rate W --omega 9/4 --level 16 | bounds cw3 | verify cert.json | lega
 - Pass rationals as strings, never floats.
 - level must be a power of two; for W, level 16 = Le Gall on CW_2^(x)8.
 - Laser needs T.is_symmetric() (all six leg permutations, coefficients included) and a constant-sum level decomposition with 1-dim level 0 and nonsingular edge pairings.
+- verify names families itself: built-in tensors (also when embedded) by canonical name, others as "<name> (custom)"; names must be printable ASCII; results carry a tensor fingerprint (shape, nnz, sha256).
 - verify never trusts the file's family: built-ins are rebuilt by name, custom families from the embedded tensor. rank_upper= is an assumption (conditional omega claim); rank_decomposition= is checked exactly. rho must be in [2, 3].
 
 ## Docs

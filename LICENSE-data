@@ -1,0 +1,21 @@
+Data files licensed under CC BY 4.0
+
+The following files are data, not code, and are licensed under the Creative Commons
+Attribution 4.0 International License (CC BY 4.0), not under the MIT license in LICENSE:
+
+  src/lasertensor/data/certificates.json.gz
+  src/lasertensor/data/catalogue.csv
+  src/lasertensor/data/support_cert.json
+
+Author: Dev Pratap Singh, 2026. They are converted (by scripts/build_bundled.py) from the
+compute data of two papers by the same author, distributed in the tensor-geometry repository
+at tags w-rate-v1 and spectrum-v1:
+
+  D. P. Singh, The rate of conversion of W-tensors into matrix multiplication, 2026.
+  D. P. Singh, The matrix-multiplication spectrum of small tensors after omega = 9/4, 2026.
+
+Changes from the upstream files: certificates are converted to the lasertensor.certificate/1
+format; in catalogue.csv the tensor field of group-algebra rows is written C[G] (e.g. C[A4]).
+
+If you reuse these files, credit the author and the two papers above.
+Full licence text: https://creativecommons.org/licenses/by/4.0/legalcode

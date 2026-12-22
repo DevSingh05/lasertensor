@@ -20,7 +20,7 @@ print(lt.rate_bounds(T))
 ```text
 True 213552411994547/500000000000000 0.427104823989094
 r(W) >= 0.427104823989094 assuming omega <= 9/4
-RateBounds(tensor: 0.6687954689 <= r <= 0.7044277781 at omega=9/4)
+RateBounds(tensor: 0.6687954689 <= r <= 0.7044277781 if omega = 9/4 exactly)
 ```
 
 ## Example: a tensor that is not in any catalogue
@@ -60,12 +60,12 @@ Real output (2.0 s on an M-series Mac):
 ```text
 Tensor(stretchedCW(3), shape=(8, 8, 8), nnz=24) flattening ranks (8, 8, 8) symmetric True
 constant-sum levels found: [[0, 1, 1, 1, 2, 2, 2, 3], [3, 2, 2, 2, 1, 1, 1, 0]]
-LaserResult(r(stretchedCW(3)) >= 1.273172003778009 assuming omega <= 9/4; source=search)
+LaserResult(r(stretchedCW(3) (custom)) >= 1.273172003778009 assuming omega <= 9/4; source=search)
   power 1: r >= 1.265887848356240
   power 2: r >= 1.272529991292443
   power 4: r >= 1.273172003778009
   power 8: r >= 1.273151638252049
-RateBounds(stretchedCW(3): 1.2731720038 <= r <= 1.3774437512 at omega=9/4) | upper via quantum functional (optimised witness)
+RateBounds(stretchedCW(3): 1.2731720038 <= r <= 1.3774437512 if omega = 9/4 exactly) | upper via quantum functional (optimised witness)
 certificate: stretched_cw.json re-verified: True
 ```
 
