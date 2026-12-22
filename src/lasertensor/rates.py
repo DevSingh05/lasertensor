@@ -23,7 +23,7 @@ from flint import arb
 
 from ._numbers import ball, binary_entropy, enclosure, entropy, frac_str, log2, to_fraction
 from .decomposition import is_tight
-from .errors import InvalidTensor
+from .errors import InvalidTensor, LaserTensorError
 from .tensor import Index, Tensor
 
 W_STAR = {Fraction(9, 4): Fraction("0.427104823989094"), Fraction("2.371339"): Fraction("0.414293282739670")}
@@ -32,12 +32,15 @@ W_STAR = {Fraction(9, 4): Fraction("0.427104823989094"), Fraction("2.371339"): F
 
 @dataclass
 class Bound:
+    """One rigorous bound: an Arb ball ``value``, how it was obtained, under which inputs, from where."""
+
     value: arb
     method: str
     inputs: str = ""
     source: str = ""
 
     def to_json(self) -> dict[str, Any]:
+        """JSON-ready dict (value as an outward-rounded enclosure)."""
         return {"value": enclosure(self.value, 10), "method": self.method, "inputs": self.inputs, "source": self.source}
 
 
@@ -53,6 +56,7 @@ class RateBounds:
     kinds: dict[int, str] = field(default_factory=dict)
 
     def add(self, b: Bound, kind: str) -> None:
+        """Record bound ``b`` (``kind`` is ``"lower"`` or ``"upper"``), keeping the best of each kind."""
         self.candidates.append(b)
         self.kinds[id(b)] = kind
         if kind == "lower" and (self.lower is None or b.value.lower() > self.lower.value.lower()):
@@ -62,11 +66,13 @@ class RateBounds:
 
     @property
     def interval(self) -> tuple[float, float]:
+        """(best lower, best upper) as floats, rounded outward; (0, inf) if none."""
         lo = float(self.lower.value.lower()) if self.lower else 0.0
         hi = float(self.upper.value.upper()) if self.upper else math.inf
         return lo, hi
 
     def to_json(self) -> dict[str, Any]:
+        """JSON-ready dict: best lower, best upper and every candidate with its kind."""
         return {"tensor": self.tensor, "omega": frac_str(self.omega),
                 "lower": self.lower.to_json() if self.lower else None,
                 "upper": self.upper.to_json() if self.upper else None,
@@ -111,18 +117,32 @@ def support_lower_bound(support: list[Index], P: list[object], omega: object) ->
 
 
 def quantum_upper_bound(support: list[Index], theta: list[object], marginals: list[dict[int, object]]) -> arb:
-    """``(1/2) max_{u in S} sum_i -theta_i log2 m_i(u_i)``: a rate upper bound valid for every omega."""
+    """``(1/2) max_{u in S} sum_i -theta_i log2 m_i(u_i)``: a rate upper bound valid for every omega.
+
+    ``theta`` (nonnegative, not all zero) is normalised to sum 1. Each ``marginals[i]``
+    (label -> positive weight) is normalised to a probability vector over its labels,
+    as the bound requires; passing counts is fine.
+    """
     th = [Fraction(t) if isinstance(t, int) else to_fraction(t) for t in theta]
+    if len(th) != 3 or min(th) < 0 or sum(th) <= 0:
+        raise InvalidTensor("theta must be three nonnegative weights, not all zero", "e.g. theta=[1, 1, 1]")
     z = sum(th)
     th = [t / z for t in th]
+    probs: list[dict[int, Fraction]] = []
+    for i in range(3):
+        mi = {int(k): to_fraction(v) for k, v in marginals[i].items()}
+        if any(v <= 0 for v in mi.values()):
+            raise InvalidTensor(f"marginal guess for leg {i} has a nonpositive weight", "weights must be positive")
+        tot = sum(mi.values(), Fraction(0))
+        probs.append({k: v / tot for k, v in mi.items()})
     best = None
     for u in support:
         v = arb(0)
         for i in range(3):
-            m = marginals[i].get(u[i])
-            if m is None or to_fraction(m) <= 0:
-                raise InvalidTensor(f"marginal guess for leg {i}, label {u[i]} must be positive", "use P's marginals")
-            v -= ball(th[i]) * log2(ball(to_fraction(m)))
+            m = probs[i].get(u[i])
+            if m is None:
+                raise InvalidTensor(f"marginal guess for leg {i}, label {u[i]} is missing", "use P's marginals")
+            v -= ball(th[i]) * log2(ball(m))
         best = v if best is None or v.upper() > best.upper() else best
     if best is None:
         raise InvalidTensor("empty support", "")
@@ -422,6 +442,6 @@ def rate_bounds(tensor: Tensor | str, omega: object = "9/4", *, laser_level: int
                 if res.verified:
                     out.add(Bound(res.verification.best.rate, f"laser (Le Gall recursion, power {res.level})",  # type: ignore[union-attr]
                                   f"omega <= {frac_str(w)}", res.source), "lower")
-        except Exception:  # noqa: BLE001 - laser is optional here
+        except LaserTensorError:  # the laser part is optional: no level structure, search failed, ...
             pass
     return out

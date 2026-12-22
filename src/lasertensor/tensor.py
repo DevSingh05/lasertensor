@@ -121,6 +121,7 @@ class Tensor:
         raise InvalidTensor("tensor JSON needs 'entries' or 'support'", "see schema/tensor.schema.json")
 
     def to_json(self) -> dict[str, Any]:
+        """``lasertensor.tensor/1`` JSON: shape and sparse entries ``[i, j, k, "p/q"]``."""
         out: dict[str, Any] = {"format": TENSOR_FORMAT}
         if self.name:
             out["name"] = self.name
@@ -131,18 +132,22 @@ class Tensor:
     # ------------------------------------------------------------- properties
     @property
     def shape(self) -> Index:
+        """Dimensions of the three legs."""
         return self._shape
 
     @property
     def entries(self) -> dict[Index, Fraction]:
+        """Copy of the nonzero coefficients, keyed by index triple."""
         return dict(self._entries)
 
     @property
     def support(self) -> list[Index]:
+        """Index triples with nonzero coefficient."""
         return list(self._entries)
 
     @property
     def nnz(self) -> int:
+        """Number of nonzero coefficients."""
         return len(self._entries)
 
     def __getitem__(self, idx: Sequence[int]) -> Fraction:
@@ -159,6 +164,7 @@ class Tensor:
         return f"Tensor({label}shape={self._shape}, nnz={self.nnz})"
 
     def is_zero(self) -> bool:
+        """True if every coefficient is zero."""
         return not self._entries
 
     def is_support_tensor(self) -> bool:
@@ -201,6 +207,7 @@ class Tensor:
         return Tensor(ent, shape, _join(self.name, other.name, "⊕"))
 
     def scale(self, c: object) -> Tensor:
+        """Multiply every coefficient by the rational ``c``."""
         f = _coef(c)
         return Tensor({k: v * f for k, v in self._entries.items()}, self._shape, self.name)
 
@@ -231,6 +238,7 @@ class Tensor:
         return out
 
     def is_cyclically_symmetric(self) -> bool:
+        """Invariant under the cyclic leg shift (in this basis)."""
         return self == self.cyclic()
 
     def is_symmetric(self) -> bool:
@@ -292,6 +300,7 @@ class Tensor:
         return tuple(out)  # type: ignore[return-value]
 
     def is_concise(self) -> bool:
+        """Every flattening has full rank (no leg can be shrunk by a basis change)."""
         return self.flattening_ranks() == self._shape
 
 

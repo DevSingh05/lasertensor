@@ -1,14 +1,15 @@
 """Errors that say what to try next.
 
 Every error has a stable ``code`` (for scripts and agents), a ``message`` and
-a ``hint``. ``err.to_dict()`` is the JSON error object used by the CLI and the
-MCP server.
+a ``hint``. ``err.to_dict()`` is the JSON error object printed by the CLI.
 """
 
 from __future__ import annotations
 
 
 class LaserTensorError(Exception):
+    """Base class: every lasertensor error has ``message``, ``hint`` and a stable ``code``."""
+
     code = "error"
 
     def __init__(self, message: str, hint: str = "", code: str | None = None):
@@ -22,10 +23,13 @@ class LaserTensorError(Exception):
         return f"{self.message} (hint: {self.hint})" if self.hint else self.message
 
     def to_dict(self) -> dict[str, str]:
+        """``{"code", "message", "hint"}``."""
         return {"code": self.code, "message": self.message, "hint": self.hint}
 
 
 class InvalidTensor(LaserTensorError):
+    """Bad tensor input (shape, coefficients, JSON)."""
+
     code = "invalid_tensor"
 
 
@@ -42,8 +46,12 @@ class CertificateError(LaserTensorError):
 
 
 class SearchFailed(LaserTensorError):
+    """The numerical witness search did not converge."""
+
     code = "search_failed"
 
 
 class SearchTimeout(LaserTensorError):
+    """The search exceeded its ``time_budget``."""
+
     code = "search_timeout"
