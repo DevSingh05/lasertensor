@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/DevSingh05/lasertensor/schema/certificate.schema.json",
+  "$id": "https://raw.githubusercontent.com/DevSingh05/lasertensor/main/schema/certificate.schema.json",
   "title": "lasertensor Le Gall recursion certificate",
   "description": "Rational witnesses for every node of Le Gall's recursion on powers 1, 2, 4, ... of a CW-like tensor family. Nothing here is trusted: lasertensor.verify rebuilds the family itself (by name for the built-ins W, CW(q), cw(q), C[x]/x^k; from 'tensor' and 'tensor_levels' otherwise), requires 'family' to equal the rebuilt one, and checks every witness exactly. rho must lie in [2, 3]. A file may also hold a JSON list of certificates.",
   "type": "object",

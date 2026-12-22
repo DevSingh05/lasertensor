@@ -23,8 +23,8 @@ classifiers = [
 dependencies = ["python-flint>=0.6", "numpy>=1.22"]
 
 [project.optional-dependencies]
-test = ["pytest>=7"]
-dev = ["pytest>=7", "ruff>=0.5", "build", "pdoc>=14"]
+test = ["pytest>=7", "jsonschema>=4.18"]
+dev = ["pytest>=7", "jsonschema>=4.18", "ruff>=0.5", "build", "pdoc>=14"]
 docs = ["pdoc>=14"]
 
 [project.scripts]
@@ -36,7 +36,7 @@ Source = "https://github.com/DevSingh05/lasertensor"
 Issues = "https://github.com/DevSingh05/lasertensor/issues"
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "tests", "examples", "schema", "docs", "README.md", "LICENSE", "LICENSE-data", "CITATION.cff", "llms.txt"]
+include = ["src", "tests", "examples", "scripts", "schema", "docs", "README.md", "LICENSE", "LICENSE-data", "CITATION.cff", "llms.txt"]
 exclude = ["docs/preview-page", "docs/api"]
 
 [tool.hatch.build.targets.wheel]

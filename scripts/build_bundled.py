@@ -4,6 +4,7 @@ Usage: python scripts/build_bundled.py /path/to/tensor-geometry-public/papers
 Reads only; writes src/lasertensor/data/*. Every converted certificate is
 verified before it is written.
 """
+
 import json
 import shutil
 import sys

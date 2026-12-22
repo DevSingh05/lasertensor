@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/DevSingh05/lasertensor/schema/tensor.schema.json",
+  "$id": "https://raw.githubusercontent.com/DevSingh05/lasertensor/main/schema/tensor.schema.json",
   "title": "lasertensor tensor",
   "description": "A three-party tensor with exact rational coefficients, stored sparsely. Indices are 0-based. Give either 'entries' or 'support' (all coefficients 1).",
   "type": "object",
