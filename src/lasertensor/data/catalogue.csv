@@ -1,0 +1,176 @@
+id,family,tensor,format,border_rank,tight,status,input,lower,upper,gap,lower_method,upper_method,asymptotic_rank,asymptotic_subrank
+CW1,big CW,CW(1),3^3,3,,bounds,S,0.6687954689,0.7044277781,0.0356323092,laser m=8,border,3,
+little1,small cw,cw(1),2^3,,,bounds,S,0.4271048239,0.4444444445,0.0173396206,pair transfer,border,,
+CW2,big CW,CW(2),4^3,4,,bounds,S,0.8542096479,0.8888888889,0.0346792410,laser m=8,border,4,
+little2,small cw,cw(2),3^3,,,bounds,S,0.7604381573,0.7924812504,0.0320430931,pair transfer,binary support,,
+CW3,big CW,CW(3),5^3,5,,bounds,S,0.9973751859,1.0319680422,0.0345928563,laser m=8,border,5,
+little3,small cw,cw(3),4^3,,,bounds,S,0.9554256575,0.9874687507,0.0320430932,pair transfer,binary support,,
+CW4,big CW,CW(4),6^3,6,,bounds,S,1.1120397180,1.1488722226,0.0368325046,laser m=8,border,6,
+little4,small cw,cw(4),5^3,,,bounds,S,1.0937714906,1.1258145837,0.0320430931,pair transfer,binary support,,
+CW5,big CW,CW(5),7^3,7,,bounds,S,1.2068220358,1.2477132987,0.0408912629,laser m=8,border,7,
+little5,small cw,cw(5),6^3,,,bounds,S,1.2010808556,1.2331239487,0.0320430931,pair transfer,binary support,,
+CW6,big CW,CW(6),8^3,8,,bounds,S,1.2887589908,1.3333333334,0.0445743426,pair transfer,border,8,
+little6,small cw,cw(6),7^3,,,bounds,S,1.2887589908,1.3208020840,0.0320430932,pair transfer,binary support,,
+CW7,big CW,CW(7),9^3,9,,bounds,S,1.3628897980,1.4088555562,0.0459657582,pair transfer,border,9,
+little7,small cw,cw(7),8^3,,,bounds,S,1.3628897980,1.3949328911,0.0320430931,pair transfer,binary support,,
+CW8,big CW,CW(8),10^3,10,,bounds,S,1.4271048239,1.4729733774,0.0458685535,pair transfer,degree tilt,10,
+little8,small cw,cw(8),9^3,,,bounds,S,1.4271048239,1.4591479171,0.0320430932,pair transfer,binary support,,
+CW16,big CW,CW(16),18^3,18,,bounds,S,1.7604381573,1.7961539641,0.0357158068,pair transfer,degree tilt,18,
+little16,small cw,cw(16),17^3,,,bounds,S,1.7604381573,1.7924812504,0.0320430931,pair transfer,binary support,,
+unit,binary,pure,2^3 ambient,1,True,exact,none,0.0000000000,0.0000000000,0.0000000000,unit,cut,1,1
+pair,binary,biseparable (three orientations),2^3 ambient,2,True,exact,none,0.0000000000,0.0000000000,0.0000000000,unit,cut,2,1
+D2,binary,diagonal,2^3,2,True,exact,S,0.4444444444,0.4444444445,0.0000000000,diagonal,rank,2,2
+W,binary,W,2^3,2,True,bounds,S,0.4271048239,0.4444444445,0.0173396206,CW2/2,border,2,
+dual2,algebra,"C[x,y]/(x^2,y^2)",,4,,bounds,S,0.8542096479,0.8888888889,0.0346792410,W square,border,4,
+null,algebra,zero multiplication,,0,,exact,none,0.0000000000,0.0000000000,0.0000000000,convention,convention,0,0
+tr2,truncated,C[x]/x^2,2^3,2,True,bounds,S,0.4271048239,0.4444444445,0.0173396206,laser,smoothing,2,
+tr3,truncated,C[x]/x^3,3^3,3,True,bounds,S,0.6687954689,0.7044277781,0.0356323092,laser,smoothing,3,
+tr4,truncated,C[x]/x^4,4^3,4,True,bounds,S,0.8400087205,0.8888888889,0.0488801684,laser,smoothing,4,
+tr5,truncated,C[x]/x^5,5^3,5,True,bounds,S,0.9735801133,1.0319680422,0.0583879289,laser,smoothing,5,
+tr6,truncated,C[x]/x^6,6^3,6,True,bounds,S,1.0831587975,1.1488722226,0.0657134251,laser,smoothing,6,
+tr7,truncated,C[x]/x^7,7^3,7,True,bounds,S,1.1754680640,1.2477132987,0.0722452347,laser,smoothing,7,
+tr8,truncated,C[x]/x^8,8^3,8,True,bounds,S,1.2568696367,1.3333333334,0.0764636967,laser,smoothing,8,
+A2,radical,square-zero radical 2,3^3,3,True,bounds,S,0.6329275870,0.7044277781,0.0715001911,tight,smoothing,3,
+A3,radical,square-zero radical 3,4^3,4,True,bounds,S,0.7924812503,0.8802778306,0.0877965803,partial sum,quantum,4,
+A4,radical,square-zero radical 4,5^3,5,True,exact,none,1.0000000000,1.0000000000,0.0000000000,shared leg,quantum,5,2*sqrt(4)
+Str4,partial sum,Strassen(4),5x5x4,,,exact,none,1.0000000000,1.0000000000,0.0000000000,shared leg,quantum,,2*sqrt(4)
+A5,radical,square-zero radical 5,6^3,6,True,exact,none,1.0804820237,1.0804820238,0.0000000000,shared leg,quantum,6,2*sqrt(5)
+Str5,partial sum,Strassen(5),6x6x5,,,exact,none,1.0804820237,1.0804820238,0.0000000000,shared leg,quantum,,2*sqrt(5)
+A6,radical,square-zero radical 6,7^3,7,True,exact,none,1.1462406251,1.1462406252,0.0000000000,shared leg,quantum,7,2*sqrt(6)
+Str6,partial sum,Strassen(6),7x7x6,,,exact,none,1.1462406251,1.1462406252,0.0000000000,shared leg,quantum,,2*sqrt(6)
+A7,radical,square-zero radical 7,8^3,8,True,exact,none,1.2018387305,1.2018387306,0.0000000000,shared leg,quantum,8,2*sqrt(7)
+Str7,partial sum,Strassen(7),8x8x7,,,exact,none,1.2018387305,1.2018387306,0.0000000000,shared leg,quantum,,2*sqrt(7)
+A8,radical,square-zero radical 8,9^3,9,True,exact,none,1.2500000000,1.2500000000,0.0000000000,shared leg,quantum,9,2*sqrt(8)
+Str8,partial sum,Strassen(8),9x9x8,,,exact,none,1.2500000000,1.2500000000,0.0000000000,shared leg,quantum,,2*sqrt(8)
+A16,radical,square-zero radical 16,17^3,17,True,exact,none,1.5000000000,1.5000000000,0.0000000000,shared leg,quantum,17,2*sqrt(16)
+Str16,partial sum,Strassen(16),17x17x16,,,exact,none,1.5000000000,1.5000000000,0.0000000000,shared leg,quantum,,2*sqrt(16)
+A32,radical,square-zero radical 32,33^3,33,True,exact,none,1.7500000000,1.7500000000,0.0000000000,shared leg,quantum,33,2*sqrt(32)
+Str32,partial sum,Strassen(32),33x33x32,,,exact,none,1.7500000000,1.7500000000,0.0000000000,shared leg,quantum,,2*sqrt(32)
+A64,radical,square-zero radical 64,65^3,65,True,exact,none,2.0000000000,2.0000000000,0.0000000000,shared leg,quantum,65,2*sqrt(64)
+Str64,partial sum,Strassen(64),65x65x64,,,exact,none,2.0000000000,2.0000000000,0.0000000000,shared leg,quantum,,2*sqrt(64)
+A256,radical,square-zero radical 256,257^3,257,True,exact,none,2.5000000000,2.5000000000,0.0000000000,shared leg,quantum,257,2*sqrt(256)
+Str256,partial sum,Strassen(256),257x257x256,,,exact,none,2.5000000000,2.5000000000,0.0000000000,shared leg,quantum,,2*sqrt(256)
+N01,qutrit,Nilpotent 01,3^3,4,True,bounds,S,0.7000983020,0.7876105923,0.0875122903,tight,quantum,,
+N02,qutrit,Nilpotent 02,3^3,4,False,bounds,S,0.6929202874,0.7833229387,0.0904026513,face N08,quantum,,
+N03,qutrit,Nilpotent 03,3^3,4,False,bounds,S,0.6329275870,0.7718428295,0.1389152425,face N14,quantum,,
+N04,qutrit,Nilpotent 04,3^3,4,True,bounds,S,0.6931269039,0.7797677726,0.0866408687,tight,quantum,,
+N05,qutrit,Nilpotent 05,3^3,4,False,bounds,S,0.6929202874,0.7675026505,0.0745823631,face N08,quantum,,
+N06,qutrit,Nilpotent 06,3^3,4,True,bounds,S,0.6855665091,0.7712623329,0.0856958238,tight,quantum,,
+N07,qutrit,Nilpotent 07,3^3,4,True,bounds,S,0.6723492886,0.7563929509,0.0840436623,tight,quantum,,
+N08,qutrit,Nilpotent 08,3^3,3,True,bounds,S,0.6929202874,0.7044277781,0.0115074907,special,border,,
+N10,qutrit,Nilpotent 10,3^3,3,True,bounds,S,0.6687954689,0.7044277781,0.0356323092,special,border,,
+N11,qutrit,Nilpotent 11,3^3,4,True,bounds,S,0.6666666666,0.7500000001,0.0833333335,tight,quantum,,
+N14,qutrit,Nilpotent 14,3^3,3,True,bounds,S,0.6329275870,0.7044277781,0.0715001911,special,border,,
+S1e,qutrit,Semisimple 1 (repeated cube),3^3,4,False,bounds,S,0.6687954689,0.7924812504,0.1236857815,face N10,cut,,
+S1f,qutrit,Semisimple 1 (distinct cubes),3^3,5,False,bounds,S,0.6687954689,0.7924812504,0.1236857815,face N10,cut,,
+S2e,qutrit,Semisimple 2 (repeated cube),3^3,4,True,bounds,S,0.7604381573,0.7924812504,0.0320430931,six,cut,,
+S2f,qutrit,Semisimple 2 (distinct cubes),3^3,5,True,bounds,S,0.7604381573,0.7924812504,0.0320430931,six,cut,,
+S3,qutrit,Semisimple 3,3^3,3,True,exact,S,0.7044277780,0.7044277781,0.0000000000,diagonal,diagonal,,
+S4,qutrit,Semisimple 4,3^3,5,True,bounds,S,0.7604381573,0.7924812504,0.0320430931,special,cut,,
+M21e,qutrit,Mixed 21 (repeated cube),3^3,4,False,bounds,S,0.7604381573,0.7924812504,0.0320430931,face six,cut,,
+M21f,qutrit,Mixed 21 (distinct cubes),3^3,5,False,bounds,S,0.7604381573,0.7924812504,0.0320430931,face six,cut,,
+M22e,qutrit,Mixed 22 (repeated cube),3^3,4,True,bounds,S,0.7604381573,0.7924812504,0.0320430931,face six,cut,,
+M22f,qutrit,Mixed 22 (distinct cubes),3^3,5,True,bounds,S,0.7604381573,0.7924812504,0.0320430931,face six,cut,,
+M31,qutrit,Mixed 31,3^3,4,False,bounds,S,0.7044277780,0.7924812504,0.0880534724,diagonal,cut,,
+M32,qutrit,Mixed 32,3^3,4,True,bounds,S,0.7044277780,0.7924812504,0.0880534724,diagonal,cut,,
+M34,qutrit,Mixed 34,3^3,4,True,bounds,S,0.7044277780,0.7924812504,0.0880534724,diagonal,cut,,
+M35,qutrit,Mixed 35,3^3,4,True,bounds,S,0.7044277780,0.7924812504,0.0880534724,diagonal,cut,,
+M37,qutrit,Mixed 37,3^3,4,True,bounds,S,0.7044277780,0.7924812504,0.0880534724,diagonal,cut,,
+M41,qutrit,Mixed 41,3^3,5,False,bounds,S,0.7604381573,0.7924812504,0.0320430931,face six,cut,,
+M42,qutrit,Mixed 42,3^3,5,False,bounds,S,0.7604381573,0.7924812504,0.0320430931,face six,cut,,
+M43,qutrit,Mixed 43,3^3,5,False,bounds,S,0.7604381573,0.7924812504,0.0320430931,face six,cut,,
+M44,qutrit,Mixed 44,3^3,5,False,bounds,S,0.7604381573,0.7924812504,0.0320430931,face six,cut,,
+M45,qutrit,Mixed 45,3^3,5,True,bounds,S,0.7604381573,0.7924812504,0.0320430931,face six,cut,,
+G2w1,Dicke,"3 groups of 1 bits, weight 1",,,True,bounds,S,0.4271048239,0.4444444445,0.0173396206,W,W,,
+G3w1,Dicke,"3 groups of 2 bits, weight 1",,,True,bounds,S,0.4271048239,0.4444444445,0.0173396206,W,W,,
+G3w2,Dicke,"3 groups of 2 bits, weight 2",,,True,bounds,S,0.6687954689,0.7044277781,0.0356323092,tr3,tr3,,
+G3w3,Dicke,"3 groups of 2 bits, weight 3",,,True,bounds,S,0.7604381573,0.7924812504,0.0320430931,M22e,M22e,,
+G4w1,Dicke,"3 groups of 3 bits, weight 1",,,True,bounds,S,0.4271048239,0.4444444445,0.0173396206,W,W,,
+G4w2,Dicke,"3 groups of 3 bits, weight 2",,,True,bounds,S,0.6687954689,0.7044277781,0.0356323092,tr3,tr3,,
+G4w3,Dicke,"3 groups of 3 bits, weight 3",,,True,bounds,S,0.8400087205,0.8888888889,0.0488801684,tr4,tr4,,
+G4w4,Dicke,"3 groups of 3 bits, weight 4",,,True,bounds,S,0.8707324075,1.0283208336,0.1575884261,uniform tight,quantum,,
+G5w1,Dicke,"3 groups of 4 bits, weight 1",,,True,bounds,S,0.4271048239,0.4444444445,0.0173396206,W,W,,
+G5w2,Dicke,"3 groups of 4 bits, weight 2",,,True,bounds,S,0.6687954689,0.7044277781,0.0356323092,tr3,tr3,,
+G5w3,Dicke,"3 groups of 4 bits, weight 3",,,True,bounds,S,0.8400087205,0.8888888889,0.0488801684,tr4,tr4,,
+G5w4,Dicke,"3 groups of 4 bits, weight 4",,,True,bounds,S,0.9735801133,1.0319680422,0.0583879289,tr5,tr5,,
+G5w5,Dicke,"3 groups of 4 bits, weight 5",,,True,bounds,S,1.0047931370,1.1979744850,0.1931813480,uniform tight,quantum,,
+G5w6,Dicke,"3 groups of 4 bits, weight 6",,,True,bounds,S,1.0196773631,1.2086549074,0.1889775443,uniform tight,quantum,,
+R111,rectangle,"M(1,1,1)",1x1x1,,True,exact,none,0.0000000000,0.0000000000,0.0000000000,two cuts,cut,,1
+R112,rectangle,"M(1,1,2)",2x2x1,,True,exact,none,0.0000000000,0.0000000000,0.0000000000,two cuts,cut,,1
+R113,rectangle,"M(1,1,3)",3x3x1,,True,exact,none,0.0000000000,0.0000000000,0.0000000000,two cuts,cut,,1
+R114,rectangle,"M(1,1,4)",4x4x1,,True,exact,none,0.0000000000,0.0000000000,0.0000000000,two cuts,cut,,1
+R115,rectangle,"M(1,1,5)",5x5x1,,True,exact,none,0.0000000000,0.0000000000,0.0000000000,two cuts,cut,,1
+R122,rectangle,"M(1,2,2)",4x2x2,,True,exact,none,0.5000000000,0.5000000000,0.0000000000,two cuts,cut,,2
+R123,rectangle,"M(1,2,3)",6x3x2,,True,exact,none,0.5000000000,0.5000000000,0.0000000000,two cuts,cut,,2
+R124,rectangle,"M(1,2,4)",8x4x2,,True,exact,none,0.5000000000,0.5000000000,0.0000000000,two cuts,cut,,2
+R125,rectangle,"M(1,2,5)",10x5x2,,True,exact,none,0.5000000000,0.5000000000,0.0000000000,two cuts,cut,,2
+R133,rectangle,"M(1,3,3)",9x3x3,,True,exact,none,0.7924812503,0.7924812504,0.0000000000,two cuts,cut,,3
+R134,rectangle,"M(1,3,4)",12x4x3,,True,exact,none,0.7924812503,0.7924812504,0.0000000000,two cuts,cut,,3
+R135,rectangle,"M(1,3,5)",15x5x3,,True,exact,none,0.7924812503,0.7924812504,0.0000000000,two cuts,cut,,3
+R144,rectangle,"M(1,4,4)",16x4x4,,True,exact,none,1.0000000000,1.0000000000,0.0000000000,two cuts,cut,,4
+R145,rectangle,"M(1,4,5)",20x5x4,,True,exact,none,1.0000000000,1.0000000000,0.0000000000,two cuts,cut,,4
+R155,rectangle,"M(1,5,5)",25x5x5,,True,exact,none,1.1609640474,1.1609640475,0.0000000000,two cuts,cut,,5
+R222,rectangle,"M(2,2,2)",4x4x4,,True,exact,none,1.0000000000,1.0000000000,0.0000000000,two cuts,cut,,4
+R223,rectangle,"M(2,2,3)",6x6x4,,True,exact,none,1.0000000000,1.0000000000,0.0000000000,two cuts,cut,,4
+R224,rectangle,"M(2,2,4)",8x8x4,,True,exact,none,1.0000000000,1.0000000000,0.0000000000,two cuts,cut,,4
+R225,rectangle,"M(2,2,5)",10x10x4,,True,exact,none,1.0000000000,1.0000000000,0.0000000000,two cuts,cut,,4
+R233,rectangle,"M(2,3,3)",9x6x6,,True,exact,none,1.2924812503,1.2924812504,0.0000000000,two cuts,cut,,6
+R234,rectangle,"M(2,3,4)",12x8x6,,True,exact,none,1.2924812503,1.2924812504,0.0000000000,two cuts,cut,,6
+R235,rectangle,"M(2,3,5)",15x10x6,,True,exact,none,1.2924812503,1.2924812504,0.0000000000,two cuts,cut,,6
+R244,rectangle,"M(2,4,4)",16x8x8,,True,exact,none,1.5000000000,1.5000000000,0.0000000000,two cuts,cut,,8
+R245,rectangle,"M(2,4,5)",20x10x8,,True,exact,none,1.5000000000,1.5000000000,0.0000000000,two cuts,cut,,8
+R255,rectangle,"M(2,5,5)",25x10x10,,True,exact,none,1.6609640474,1.6609640475,0.0000000000,two cuts,cut,,10
+R333,rectangle,"M(3,3,3)",9x9x9,,True,exact,none,1.5849625007,1.5849625008,0.0000000000,two cuts,cut,,9
+R334,rectangle,"M(3,3,4)",12x12x9,,True,exact,none,1.5849625007,1.5849625008,0.0000000000,two cuts,cut,,9
+R335,rectangle,"M(3,3,5)",15x15x9,,True,exact,none,1.5849625007,1.5849625008,0.0000000000,two cuts,cut,,9
+R344,rectangle,"M(3,4,4)",16x12x12,,True,exact,none,1.7924812503,1.7924812504,0.0000000000,two cuts,cut,,12
+R345,rectangle,"M(3,4,5)",20x15x12,,True,exact,none,1.7924812503,1.7924812504,0.0000000000,two cuts,cut,,12
+R355,rectangle,"M(3,5,5)",25x15x15,,True,exact,none,1.9534452978,1.9534452979,0.0000000000,two cuts,cut,,15
+R444,rectangle,"M(4,4,4)",16x16x16,,True,exact,none,2.0000000000,2.0000000000,0.0000000000,two cuts,cut,,16
+R445,rectangle,"M(4,4,5)",20x20x16,,True,exact,none,2.0000000000,2.0000000000,0.0000000000,two cuts,cut,,16
+R455,rectangle,"M(4,5,5)",25x20x20,,True,exact,none,2.1609640474,2.1609640475,0.0000000000,two cuts,cut,,20
+R555,rectangle,"M(5,5,5)",25x25x25,,True,exact,none,2.3219280948,2.3219280949,0.0000000000,two cuts,cut,,25
+T1j0,separation,"T(1,0)",16x8x8,,True,exact,R,1.4805061467,1.4805061468,0.0000000000,inverse,inverse,16,8
+T1j1,separation,"T(1,1)",16x8x8,,True,exact,R,1.5000000000,1.5000000000,0.0000000000,inverse,inverse,16,8
+T2j0,separation,"T(2,0)",256x64x64,,True,exact,R,2.9610122934,2.9610122935,0.0000000000,inverse,inverse,256,64
+T2j1,separation,"T(2,1)",256x64x64,,True,exact,R,3.0000000000,3.0000000000,0.0000000000,inverse,inverse,256,64
+T2j2,separation,"T(2,2)",256x64x64,,True,exact,R,3.0000000000,3.0000000000,0.0000000000,inverse,inverse,256,64
+T3j0,separation,"T(3,0)",4096x512x512,,True,exact,R,4.4415184401,4.4415184402,0.0000000000,inverse,inverse,4096,512
+T3j1,separation,"T(3,1)",4096x512x512,,True,exact,R,4.4913561224,4.4913561225,0.0000000000,inverse,inverse,4096,512
+T3j2,separation,"T(3,2)",4096x512x512,,True,exact,R,4.5000000000,4.5000000000,0.0000000000,inverse,inverse,4096,512
+T3j3,separation,"T(3,3)",4096x512x512,,True,exact,R,4.5000000000,4.5000000000,0.0000000000,inverse,inverse,4096,512
+T4j0,separation,"T(4,0)",65536x4096x4096,,True,exact,R,5.9220245868,5.9220245869,0.0000000000,inverse,inverse,65536,4096
+T4j1,separation,"T(4,1)",65536x4096x4096,,True,exact,R,5.9760677434,5.9760677435,0.0000000000,inverse,inverse,65536,4096
+T4j2,separation,"T(4,2)",65536x4096x4096,,True,exact,R,6.0000000000,6.0000000000,0.0000000000,inverse,inverse,65536,4096
+T4j3,separation,"T(4,3)",65536x4096x4096,,True,exact,R,6.0000000000,6.0000000000,0.0000000000,inverse,inverse,65536,4096
+T4j4,separation,"T(4,4)",65536x4096x4096,,True,exact,R,6.0000000000,6.0000000000,0.0000000000,inverse,inverse,65536,4096
+T5j0,separation,"T(5,0)",1048576x32768x32768,,True,exact,R,7.4025307335,7.4025307336,0.0000000000,inverse,inverse,1048576,32768
+T5j1,separation,"T(5,1)",1048576x32768x32768,,True,exact,R,7.4588133258,7.4588133259,0.0000000000,inverse,inverse,1048576,32768
+T5j2,separation,"T(5,2)",1048576x32768x32768,,True,exact,R,7.4944382578,7.4944382579,0.0000000000,inverse,inverse,1048576,32768
+T5j3,separation,"T(5,3)",1048576x32768x32768,,True,exact,R,7.5000000000,7.5000000000,0.0000000000,inverse,inverse,1048576,32768
+T5j4,separation,"T(5,4)",1048576x32768x32768,,True,exact,R,7.5000000000,7.5000000000,0.0000000000,inverse,inverse,1048576,32768
+T5j5,separation,"T(5,5)",1048576x32768x32768,,True,exact,R,7.5000000000,7.5000000000,0.0000000000,inverse,inverse,1048576,32768
+T6j0,separation,"T(6,0)",16777216x262144x262144,,True,exact,R,8.8830368802,8.8830368803,0.0000000000,inverse,inverse,16777216,262144
+T6j1,separation,"T(6,1)",16777216x262144x262144,,True,exact,R,8.9407112290,8.9407112291,0.0000000000,inverse,inverse,16777216,262144
+T6j2,separation,"T(6,2)",16777216x262144x262144,,True,exact,R,8.9827122448,8.9827122449,0.0000000000,inverse,inverse,16777216,262144
+T6j3,separation,"T(6,3)",16777216x262144x262144,,True,exact,R,9.0000000000,9.0000000000,0.0000000000,inverse,inverse,16777216,262144
+T6j4,separation,"T(6,4)",16777216x262144x262144,,True,exact,R,9.0000000000,9.0000000000,0.0000000000,inverse,inverse,16777216,262144
+T6j5,separation,"T(6,5)",16777216x262144x262144,,True,exact,R,9.0000000000,9.0000000000,0.0000000000,inverse,inverse,16777216,262144
+T6j6,separation,"T(6,6)",16777216x262144x262144,,True,exact,R,9.0000000000,9.0000000000,0.0000000000,inverse,inverse,16777216,262144
+pathGHZ,hypergraph,"dyadic edges [0, 1, 1], GHZ log 1",,,True,exact,R,0.9999999999,1.0000000001,0.0000000000,inverse,inverse,,
+wireGHZ,hypergraph,"dyadic edges [0, 0, 1], GHZ log 3",,,True,exact,R,1.4999999999,1.5000000001,0.0000000000,inverse,inverse,,
+triangleGHZ,hypergraph,"dyadic edges [1, 1, 1], GHZ log 1",,,True,exact,R,1.4444444444,1.4444444445,0.0000000000,inverse,inverse,,
+skewGHZ,hypergraph,"dyadic edges [1, 2, 3], GHZ log 6",,,True,exact,R,4.4994126549,4.4994126550,0.0000000000,inverse,inverse,,
+grpC3,group,C3,3^3,,,exact,S,0.7044277780,0.7044277781,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),3
+grpC4,group,C4,4^3,,,exact,S,0.8888888888,0.8888888889,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),4
+grpS_3,group,S_3,6^3,,,exact,S,1.2250427684,1.2250427685,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),6
+grpD8,group,D8,8^3,,,exact,S,1.3912926446,1.3912926447,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),8
+grpQ8,group,Q8,8^3,,,exact,S,1.3912926446,1.3912926447,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),8
+grpA4,group,A4,12^3,,,exact,S,1.7297212176,1.7297212177,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),12
+grpS_4,group,S_4,24^3,,,exact,S,2.1903059593,2.1903059594,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),24
+grpA5,group,A5,60^3,,,exact,S,2.8463546883,2.8463546884,0.0000000000,Wedderburn,tripod,sum d_i^(9/4),60
+wire2,sum,three orientations of pairing 2,,,,exact,S,1.0377611114,1.0377611115,0.0000000000,balance,tripod,,
+wire3,sum,three orientations of pairing 3,,,,exact,S,1.2327486116,1.2327486117,0.0000000000,balance,tripod,,
+wire4,sum,three orientations of pairing 4,,,,exact,S,1.3710944447,1.3710944448,0.0000000000,balance,tripod,,
+wire8,sum,three orientations of pairing 8,,,,exact,S,1.7044277780,1.7044277781,0.0000000000,balance,tripod,,
+wire16,sum,three orientations of pairing 16,,,,exact,S,2.0377611114,2.0377611115,0.0000000000,balance,tripod,,
