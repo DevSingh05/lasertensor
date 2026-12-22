@@ -127,6 +127,11 @@ class LevelDecomposition:
         if len(self.levels) == 1:
             self.levels = (list(self.levels[0]),) * 3  # type: ignore[assignment]
         self.levels = tuple(list(lv) for lv in self.levels)  # type: ignore[assignment]
+        for lv in self.levels:
+            if any(isinstance(x, bool) or not isinstance(x, int) for x in lv):
+                raise NotLaserReady(f"levels must be integers, got {lv!r}", "e.g. levels=[0, 1, 1, 2]")
+            if lv and min(lv) < 0:
+                raise NotLaserReady(f"levels must be >= 0, got {lv!r}", "shift them so the smallest level is 0")
         for t in range(3):
             if len(self.levels[t]) != self.tensor.shape[t]:
                 raise NotLaserReady(f"leg {t} has {self.tensor.shape[t]} basis vectors but "

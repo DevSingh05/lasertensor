@@ -70,18 +70,9 @@ def resolve_family(obj: Any, levels: list[int] | None = None, rank_upper: int | 
 
 
 def _match_known(T: Tensor) -> LaserFamily | None:
-    from .. import families as F
+    from .family import match_builtin
 
-    n = T.shape[0]
-    if F.W() == T:
-        return LaserFamily.W()
-    if n >= 3 and F.CW(n - 2) == T:
-        return LaserFamily.CW(n - 2)
-    if n >= 2 and F.cw(n - 1) == T:
-        return LaserFamily.cw(n - 1)
-    if n >= 3 and F.truncated_polynomial(n) == T:
-        return LaserFamily.truncated(n)
-    return None
+    return match_builtin(T)
 
 
 @dataclass
@@ -115,6 +106,11 @@ class LaserResult:
         if not self.verified:
             raise NotLaserReady("result is not verified", "call .verify() and inspect .verification.error")
         return self.verification.best  # type: ignore[union-attr]
+
+    @property
+    def tensor_fingerprint(self) -> dict[str, Any] | None:
+        """Shape, nnz and short sha256 of the tensor the claim is about (None until verified)."""
+        return self.verification.tensor_fingerprint if self.verification else None
 
     @property
     def exact(self) -> Fraction:
@@ -167,7 +163,7 @@ class LaserResult:
         out: dict[str, Any] = {
             "verified": self.verified, "status": "verified" if self.verified else "unverified",
             "family": self.family.name, "rho": frac_str(self.rho), "level": self.level, "mode": self.certificate.mode,
-            "source": self.source, "assumptions": self.assumptions,
+            "source": self.source, "assumptions": self.assumptions, "tensor": self.tensor_fingerprint,
         }
         if self.verified:
             out.update(claim=self.claim, rate_lower={"rational": frac_str(self.exact), "float": self.value},

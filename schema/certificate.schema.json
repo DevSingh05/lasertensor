@@ -16,7 +16,7 @@
       "type": "object",
       "required": ["name", "D", "edges", "base_support"],
       "properties": {
-        "name": {"type": "string"},
+        "name": {"type": "string", "pattern": "^[ -~]{1,80}$", "description": "Printable ASCII only. The verifier names families itself and requires this to match: built-in names (W, CW(q), cw(q), C[x]/x^k) for built-in tensors, embedded or not; '<name> (custom)' for any other embedded tensor."},
         "D": {"type": "integer", "description": "Constant level total of every block."},
         "edges": {"type": "array", "items": {"type": "integer", "minimum": 0},
                   "description": "edges[l] = size of the nonsingular pairing in block (0, l, D-l); 0 if absent. Palindromic."},

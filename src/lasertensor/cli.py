@@ -47,10 +47,16 @@ def cmd_rate(a: argparse.Namespace) -> dict[str, Any]:
     out = dict(res.to_json(), ok=res.verified)
     if a.save:
         out["certificate_path"] = a.save
-    lines = [res.claim, f"verified: {res.verified}   source: {res.source}"]
+    fp = res.tensor_fingerprint
+    lines = [res.claim, f"verified: {res.verified}   source: {res.source}"
+             + (f"   tensor: {_fp(fp)}" if fp else "")]
     for row in res.table():
         lines.append(f"  power {row['m']:>3}: log2 V >= {row['log2_value']['lower']}   r >= {row['rate_lower']['lower']}")
     return {"data": out, "text": "\n".join(lines)}
+
+
+def _fp(fp: dict[str, Any]) -> str:
+    return f"{'x'.join(map(str, fp['shape']))} nnz={fp['nnz']} sha256:{fp['sha256']}"
 
 
 def _is_family_name(s: str) -> bool:
@@ -86,14 +92,15 @@ def cmd_verify(a: argparse.Namespace) -> dict[str, Any]:
     for r in results:
         c = r.certificate
         if r.ok:
+            name = r.family.name  # type: ignore[union-attr]
             b = r.best
             extra = ("  proves omega < rho" if r.omega_upper_bound is not None else
                      "  omega < rho IF the user-supplied rank bound holds" if r.conditional_omega_upper_bound is not None
                      else "")
-            text.append(f"OK   {c.family.name:>10} rho={c.rho} mode={c.mode} power={b.m}: "
+            text.append(f"OK   {name:>10} [{_fp(r.tensor_fingerprint)}] rho={c.rho} mode={c.mode} power={b.m}: "  # type: ignore[arg-type]
                         f"log2 V >= {b.to_json()['log2_value']['lower']}, rate >= {b.to_json()['rate_lower']['lower']}{extra}")
         else:
-            text.append(f"FAIL {c.family.name:>10} rho={c.rho}: {r.error}")
+            text.append(f"FAIL {ascii(c.family.name):>10} rho={c.rho}: {r.error}")
     return {"data": {"ok": all(r.ok for r in results), "certificates": rows}, "text": "\n".join(text),
             "exit": 0 if all(r.ok for r in results) else 1}
 

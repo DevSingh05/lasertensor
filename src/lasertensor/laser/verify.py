@@ -27,7 +27,7 @@ exactly; a user-supplied ``assumed_rank_upper`` only gives a conditional claim.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from itertools import permutations
 from math import prod
@@ -38,7 +38,7 @@ from flint import arb
 from .._numbers import LN2, ball, enclosure, log2
 from ..errors import CertificateError, LaserTensorError
 from .certificate import Certificate, Node, node_key
-from .family import LaserFamily
+from .family import LaserFamily, clean_name, match_builtin
 
 Triple = tuple[int, int, int]
 
@@ -51,18 +51,29 @@ def _require(ok: bool, msg: str, hint: str = "") -> None:
 def trusted_family(cert: Certificate) -> LaserFamily:
     """Rebuild the certificate's family independently of the file's family data.
 
-    Returns the rebuilt family, whose ``rank_upper`` / ``rank_status`` are derived,
-    never read from the file. Raises :class:`CertificateError` if the file's family
-    data differs from the rebuilt one.
+    Returns the rebuilt family, whose name, ``rank_upper`` and ``rank_status`` are
+    derived, never read from the file. Built-ins are rebuilt from their name; an
+    embedded tensor is matched against the built-in builders (so an embedded CW_5 is
+    called ``CW(5)``) and otherwise named ``"<name> (custom)"``. Raises
+    :class:`CertificateError` if the file's family data differs from the rebuilt one.
     """
     f = cert.family
+    try:
+        clean_name(f.name, strict=True)
+    except LaserTensorError as e:
+        raise CertificateError(f"family name {ascii(f.name)} is not plain printable ASCII",
+                               "names may not contain lookalike or invisible characters") from e
     if cert.tensor is None:
+        _require(cert.tensor_levels is None, "certificate has 'tensor_levels' but no 'tensor'",
+                 "give both (custom family) or neither (built-in family)")
         try:
             built = LaserFamily.by_name(f.name)
         except LaserTensorError as e:
             raise CertificateError(f"family {f.name!r} is not built in and the certificate embeds no tensor",
                                    "custom-family certificates must carry 'tensor' and 'tensor_levels' "
                                    "(laser_bound and search write them)") from e
+        _require(built.name == f.name, f"family name {f.name!r} is not the canonical {built.name!r}",
+                 "built-in families are named W, CW(q), cw(q), C[x]/x^k")
         _require(cert.rank_decomposition is None and cert.assumed_rank_upper is None,
                  f"{f.name} is built in; the certificate must not carry its own rank data",
                  "remove 'rank_decomposition' / 'assumed_rank_upper'")
@@ -77,20 +88,38 @@ def trusted_family(cert: Certificate) -> LaserFamily:
 
     try:
         T = Tensor.from_json(cert.tensor)
-        dec = LevelDecomposition.symmetric(T, [int(x) for x in (cert.tensor_levels or [])])
-        built = LaserFamily.from_decomposition(dec, name=f.name.removesuffix(" (custom)"),
-                                               rank_upper=cert.assumed_rank_upper,
-                                               rank_decomposition=cert.rank_decomposition)
+        lv = cert.tensor_levels
+        _require(isinstance(lv, list) and all(isinstance(x, int) and not isinstance(x, bool) for x in lv),
+                 "'tensor_levels' must be a list of integers", "one level per basis vector, e.g. [0, 1, 1, 2]")
+        dec = LevelDecomposition.symmetric(T, lv)  # type: ignore[arg-type]
+        custom = LaserFamily.from_decomposition(dec, name=f.name, rank_upper=cert.assumed_rank_upper,
+                                                rank_decomposition=cert.rank_decomposition)
+    except CertificateError:
+        raise
     except LaserTensorError as e:
         raise CertificateError(f"embedded tensor does not give a valid family: {e.message}", e.hint) from e
-    _require(built.name == f.name, f"family name {f.name!r} does not match the rebuilt {built.name!r}",
-             "custom families may not use a built-in name")
+    known = match_builtin(T)
+    if known is not None and known.same_structure(custom):
+        _require(cert.rank_decomposition is None and cert.assumed_rank_upper is None,
+                 f"the embedded tensor is the built-in {known.name}; the certificate must not carry rank data",
+                 "remove 'rank_decomposition' / 'assumed_rank_upper'")
+        built = replace(known, tensor=T, tensor_levels=custom.tensor_levels)
+    else:
+        built = custom
+    _require(built.name == f.name, f"family name {f.name!r} does not match {built.name!r}",
+             "the verifier names families itself: built-in tensors by their canonical name, others as "
+             "'<name> (custom)'")
     _require(built.same_structure(f), "family data in the file does not match the embedded tensor",
              "D, edges, base_support, unit_blocks are derived from 'tensor' and 'tensor_levels'")
     _require(f.rank_upper == built.rank_upper,
              f"rank_upper {f.rank_upper} in the file is not backed by the certificate",
              "give 'rank_decomposition' (checked exactly) or 'assumed_rank_upper' (conditional)")
     return built
+
+
+def family_tensor(fam: LaserFamily) -> Any:
+    """The tensor a (rebuilt) family describes: the embedded one, or the built-in builder's."""
+    return fam.tensor if fam.tensor is not None else fam.builtin_tensor()
 
 
 def check_witness(node: Node, S: list[Triple], mode: str, where: str) -> tuple[list[Fraction], list[Fraction], dict]:
@@ -175,6 +204,8 @@ class Verification:
     optimality: dict[str, str] = field(default_factory=dict)
     family: LaserFamily | None = None
     """The family as rebuilt by the verifier (None if rebuilding failed)."""
+    tensor_fingerprint: dict[str, Any] | None = None
+    """Shape, nnz and short sha256 of the tensor the claim is about (see ``Tensor.fingerprint``)."""
     assumptions: list[str] = field(default_factory=list)
 
     @property
@@ -200,7 +231,9 @@ class Verification:
     def to_json(self) -> dict[str, Any]:
         """JSON-ready summary: ``verified``, per-power bounds, ``best``, omega bound, errors."""
         c = self.certificate
-        out: dict[str, Any] = {"verified": self.ok, "family": c.family.name, "rho": str(c.rho),
+        name = self.family.name if self.family is not None else ascii(c.family.name)
+        out: dict[str, Any] = {"verified": self.ok, "family": name, "tensor": self.tensor_fingerprint,
+                               "rho": str(c.rho),
                                "mode": c.mode, "levels": [r.to_json() for r in self.levels.values()],
                                "assumptions": list(self.assumptions)}
         if self.family is not None:
@@ -231,9 +264,11 @@ def verify(cert: Certificate, *, local_optimality: bool = False) -> Verification
         res.error = e.to_dict()
     except LaserTensorError as e:
         res.error = CertificateError(e.message, e.hint).to_dict()
-    except (KeyError, ValueError, TypeError, ZeroDivisionError) as e:
+    except Exception as e:  # noqa: BLE001 - verify promises never to raise: anything else is a failure too
         res.error = CertificateError(f"malformed certificate: {type(e).__name__}: {e}",
                                      "see schema/certificate.schema.json").to_dict()
+    if not res.ok:
+        res.levels = {}
     return res
 
 
@@ -243,6 +278,7 @@ def _run(cert: Certificate, res: Verification, local_optimality: bool) -> None:
              "rho is an upper bound on omega, and 2 <= omega <= 3; use e.g. rho = 9/4")
     fam = trusted_family(cert)
     res.family = fam
+    res.tensor_fingerprint = family_tensor(fam).fingerprint()
     if fam.rank_status == "assumed":
         res.assumptions.append(f"asymptotic rank of {fam.name} <= {fam.rank_upper} (user-supplied, not proved)")
     expected = [2**j for j in range(len(cert.levels))]

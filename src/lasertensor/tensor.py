@@ -129,6 +129,25 @@ class Tensor:
         out["entries"] = [[*k, frac_str(v)] for k, v in self._entries.items()]
         return out
 
+    def fingerprint(self) -> dict[str, Any]:
+        """Identity of the tensor independent of its name: shape, nnz and a short sha256.
+
+        The hash is over the canonical JSON of the shape and the sorted entries
+        (coefficients as reduced fractions), so equal tensors have equal fingerprints.
+        """
+        import hashlib
+
+        canon = json.dumps({"shape": list(self._shape),
+                            "entries": sorted([*k, frac_str(v)] for k, v in self._entries.items())},
+                           separators=(",", ":"), sort_keys=True)
+        h = hashlib.sha256(canon.encode()).hexdigest()
+        return {"shape": list(self._shape), "nnz": self.nnz, "sha256": h[:16]}
+
+    def fingerprint_str(self) -> str:
+        """``"7x7x7 nnz=31 sha256:0123abcd..."``, for one-line displays."""
+        f = self.fingerprint()
+        return f"{'x'.join(map(str, f['shape']))} nnz={f['nnz']} sha256:{f['sha256']}"
+
     # ------------------------------------------------------------- properties
     @property
     def shape(self) -> Index:

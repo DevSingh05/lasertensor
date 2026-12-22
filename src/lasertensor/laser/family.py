@@ -135,6 +135,19 @@ class LaserFamily:
         raise NotLaserReady(f"no built-in laser family {name!r}",
                             "use W, CW(q), cw(q), C[x]/x^k, or LaserFamily.from_decomposition(...)")
 
+    def builtin_tensor(self) -> Any:
+        """The tensor of a built-in family (W, CW(q), cw(q), C[x]/x^k), from the package's builders."""
+        import re
+
+        from .. import families as F
+
+        for pat, ctor in ((r"W", lambda: F.W()), (r"CW\((\d+)\)", F.CW), (r"cw\((\d+)\)", F.cw),
+                          (r"C\[x\]/x\^(\d+)", F.truncated_polynomial)):
+            m = re.fullmatch(pat, self.name)
+            if m:
+                return ctor(*map(int, m.groups()))
+        raise NotLaserReady(f"{self.name!r} is not a built-in family", "custom families carry .tensor")
+
     @classmethod
     def from_decomposition(cls, dec: Any, name: str | None = None, rank_upper: int | None = None,
                            rank_decomposition: Any = None) -> LaserFamily:
@@ -151,6 +164,8 @@ class LaserFamily:
         from ..tensor import verify_decomposition
 
         T = dec.tensor
+        if not dec.levels[0] or min(dec.levels[0]) != 0:
+            raise NotLaserReady("the smallest level must be 0", "level 0 is the one-dimensional shared leg; e.g. [0, 1, 1, 2]")
         if not (dec.levels[0] == dec.levels[1] == dec.levels[2]):
             raise NotLaserReady("levels differ between legs", "use LevelDecomposition.symmetric(T, levels)")
         require_symmetric(T)
@@ -196,9 +211,16 @@ class LaserFamily:
             rank_upper, status = len(terms), "proved"
         elif rank_upper is not None:
             status = "assumed"
-        label = name or (T.name or "custom")
-        if _is_builtin_name(label):
-            label = f"{label} (custom)"
+        label = custom_label(name or T.name or "tensor")
+        known = match_builtin(T)
+        if known is not None:
+            probe = cls(label, D, tuple(edges), tuple(sup), None, True, "",
+                        tuple(sorted((t, r) for t, r in units.items() if r > 1)))
+            if known.same_structure(probe):
+                if rank_decomposition is not None or rank_upper is not None:
+                    raise NotLaserReady(f"this tensor is the built-in {known.name}, whose rank bound "
+                                        f"{known.rank_upper} is already proved", "drop rank_upper / rank_decomposition")
+                return known  # the tensor IS a built-in: use its canonical name and proved rank bound
         fam = cls(label, D, tuple(edges), tuple(sup), rank_upper, True, "from decomposition",
                   tuple(sorted((t, r) for t, r in units.items() if r > 1)),
                   rank_status=status, tensor=T, tensor_levels=tuple(dec.levels[0]), rank_decomposition=terms)
@@ -285,12 +307,58 @@ def require_symmetric(T: Any) -> None:
         "(check T.is_symmetric()), or use rate_bounds() for support and quantum bounds")
 
 
-def _is_builtin_name(name: str) -> bool:
-    try:
-        LaserFamily.by_name(name)
-    except NotLaserReady:
-        return False
-    return True
+CUSTOM_SUFFIX = " (custom)"
+_ASCII_MAP = {"⊗": "(x)", "⊕": "(+)", "×": "x"}
+
+
+def clean_name(name: str, *, strict: bool = False) -> str:
+    """A display name: NFKC-normalised, printable ASCII only, at most 80 characters.
+
+    With ``strict=False`` (names supplied in code) ``⊗``/``⊕`` become ``(x)``/``(+)`` and
+    surrounding space is stripped; with ``strict=True`` (names read from a certificate) the
+    name must already be in that form. Anything else raises :class:`NotLaserReady`, so a
+    name can never hide characters that look like a different tensor's name.
+    """
+    import unicodedata
+
+    if not isinstance(name, str):
+        raise NotLaserReady("a name must be a string", "e.g. 'myT'")
+    n = name
+    if not strict:
+        for a, b in _ASCII_MAP.items():
+            n = n.replace(a, b)
+        n = unicodedata.normalize("NFKC", n).strip()
+    ok = (n == unicodedata.normalize("NFKC", n) and n == n.strip() and 0 < len(n) <= 80
+          and all(" " <= ch <= "~" for ch in n) and "  " not in n)
+    if not ok:
+        raise NotLaserReady(f"name {name!r} is not plain printable ASCII",
+                            "use letters, digits, spaces and ASCII punctuation only (no lookalike or invisible "
+                            "characters, no leading/trailing or double spaces)")
+    return n
+
+
+def match_builtin(T: Any) -> LaserFamily | None:
+    """The built-in family whose builder gives exactly ``T`` (same basis), else None."""
+    from .. import families as F
+
+    n = T.shape[0]
+    if F.W() == T:
+        return LaserFamily.W()
+    if n >= 3 and F.CW(n - 2) == T:
+        return LaserFamily.CW(n - 2)
+    if n >= 2 and F.cw(n - 1) == T:
+        return LaserFamily.cw(n - 1)
+    if n >= 3 and F.truncated_polynomial(n) == T:
+        return LaserFamily.truncated(n)
+    return None
+
+
+def custom_label(name: str) -> str:
+    """Display name of a custom family: the cleaned name plus ``" (custom)"`` (added exactly once)."""
+    base = clean_name(name)
+    while base.endswith(CUSTOM_SUFFIX):
+        base = base[: -len(CUSTOM_SUFFIX)].rstrip()
+    return clean_name(base) + CUSTOM_SUFFIX
 
 
 def _asymmetry_witness(T: Any) -> tuple | None:
