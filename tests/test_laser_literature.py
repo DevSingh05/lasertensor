@@ -18,10 +18,13 @@ def test_all_bundled_certificates_verify():
         assert r.ok, (c.family.name, c.rho, r.error)
 
 
-@pytest.mark.parametrize("rho,expected,log2v", [
-    ("9/4", "0.427104823989094", "15.375773663607393"),
-    ("2.371339", "0.414293282739670", "15.718877100777704"),
-])
+@pytest.mark.parametrize(
+    "rho,expected,log2v",
+    [
+        ("9/4", "0.427104823989094", "15.375773663607393"),
+        ("2.371339", "0.414293282739670", "15.718877100777704"),
+    ],
+)
 def test_paper1_rate_of_W(rho, expected, log2v):
     res = lt.laser_bound(lt.W(), rho=rho, level=16)
     assert res.verified and res.source.startswith("bundled:w-rate-v1")
@@ -45,7 +48,7 @@ def test_legall_thresholds(q, rho, level):
 
 
 def test_cw90_closed_forms():
-    assert cw90.omega_bound(6, 1)["omega_upper_bound"] == "238719/100000"   # 2.3871900
+    assert cw90.omega_bound(6, 1)["omega_upper_bound"] == "238719/100000"  # 2.3871900
     assert cw90.omega_bound(6, 2)["omega_upper_bound"] == "2375477/1000000"  # 2.3754770
     # level 2 closed form agrees with the recursion's 112 block (paper 1)
     v = cw90.level2_log2_value(2, "9/4", "0.0506", "0.0852", "0.1386")
@@ -57,8 +60,16 @@ def test_cw90_level1_rate_of_W():
     assert floor_dec(v / (2 * lt._numbers.ball("9/4")), 5) == "0.42071"
 
 
-@pytest.mark.parametrize("row,make", [("CW1", lambda: lt.CW(1)), ("CW2", lambda: lt.CW(2)), ("CW3", lambda: lt.CW(3)),
-                                      ("CW4", lambda: lt.CW(4)), ("CW5", lambda: lt.CW(5))])
+@pytest.mark.parametrize(
+    "row,make",
+    [
+        ("CW1", lambda: lt.CW(1)),
+        ("CW2", lambda: lt.CW(2)),
+        ("CW3", lambda: lt.CW(3)),
+        ("CW4", lambda: lt.CW(4)),
+        ("CW5", lambda: lt.CW(5)),
+    ],
+)
 def test_paper2_big_cw_laser_rows(row, make):
     res = lt.laser_bound(make(), omega="9/4", level=8)
     assert res.verified

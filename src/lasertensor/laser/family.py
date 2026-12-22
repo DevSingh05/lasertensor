@@ -28,7 +28,7 @@ from typing import Any
 
 from flint import arb
 
-from .._numbers import frac_str, log2, to_fraction
+from .._numbers import frac_str, log2, precise, to_fraction
 from ..errors import NotLaserReady
 
 Triple = tuple[int, int, int]
@@ -83,8 +83,9 @@ class LaserFamily:
             if sum(t) != self.D:
                 raise NotLaserReady(f"block {t} does not sum to D={self.D}", "levels must have constant total")
             if any(tuple(t[p] for p in perm) not in sup for perm in permutations(range(3))):
-                raise NotLaserReady(f"block support is not symmetric at {t}",
-                                    "the recursion copies values across leg permutations")
+                raise NotLaserReady(
+                    f"block support is not symmetric at {t}", "the recursion copies values across leg permutations"
+                )
         for l, e in enumerate(self.edges):
             if ((0, l, self.D - l) in sup) != (e > 0):
                 raise NotLaserReady(f"edges[{l}] inconsistent with base support", "set edges[l]=0 iff block absent")
@@ -93,31 +94,52 @@ class LaserFamily:
     @classmethod
     def CW(cls, q: int) -> LaserFamily:
         """Big Coppersmith-Winograd tensor CW_q (border rank q + 2)."""
+        _check_param("q", q, 1)
         sup = tuple(sorted(set(permutations((0, 0, 2))) | set(permutations((0, 1, 1)))))
-        return cls(f"CW({q})", 2, (1, q, 1), sup, q + 2, True, "big Coppersmith-Winograd; border rank q+2 (CW90)",
-                   rank_status="proved")
+        return cls(
+            f"CW({q})", 2, (1, q, 1), sup, q + 2, True, "big Coppersmith-Winograd; border rank q+2 (CW90)", rank_status="proved"
+        )
 
     @classmethod
     def cw(cls, q: int) -> LaserFamily:
         """Small Coppersmith-Winograd tensor cw_q (border rank q + 2)."""
+        _check_param("q", q, 1)
         sup = tuple(sorted(set(permutations((0, 1, 1)))))
-        return cls(f"cw({q})", 2, (0, q, 0), sup, q + 2, True, "small Coppersmith-Winograd; border rank q+2 (CW90)",
-                   rank_status="proved")
+        return cls(
+            f"cw({q})", 2, (0, q, 0), sup, q + 2, True, "small Coppersmith-Winograd; border rank q+2 (CW90)", rank_status="proved"
+        )
 
     @classmethod
     def W(cls) -> LaserFamily:
         """The W tensor (border rank 2)."""
         sup = tuple(sorted(set(permutations((0, 0, 1)))))
-        return cls("W", 1, (1, 1), sup, 2, True, "W tensor; border rank 2; W^(x)2m has the block structure of CW_2^(x)m",
-                   rank_status="proved")
+        return cls(
+            "W",
+            1,
+            (1, 1),
+            sup,
+            2,
+            True,
+            "W tensor; border rank 2; W^(x)2m has the block structure of CW_2^(x)m",
+            rank_status="proved",
+        )
 
     @classmethod
     def truncated(cls, k: int) -> LaserFamily:
-        """Multiplication in C[x]/(x^k) (border rank k)."""
+        """Multiplication in C[x]/(x^k) (border rank k), k >= 2."""
+        _check_param("k", k, 2)
         D = k - 1
         sup = tuple((i, j, D - i - j) for i in range(k) for j in range(k - i))
-        return cls(f"C[x]/x^{k}", D, (1,) * k, tuple(sorted(sup)), k, True,
-                   "truncated polynomial multiplication; border rank k", rank_status="proved")
+        return cls(
+            f"C[x]/x^{k}",
+            D,
+            (1,) * k,
+            tuple(sorted(sup)),
+            k,
+            True,
+            "truncated polynomial multiplication; border rank k",
+            rank_status="proved",
+        )
 
     @classmethod
     def by_name(cls, name: str) -> LaserFamily:
@@ -127,13 +149,18 @@ class LaserFamily:
         n = name.replace(" ", "")
         if n == "W":
             return cls.W()
-        for pat, ctor in ((r"CW\(?(\d+)\)?", cls.CW), (r"cw\(?(\d+)\)?", cls.cw),
-                          (r"C\[x\]/x\^(\d+)", cls.truncated), (r"tr(\d+)", cls.truncated)):
+        for pat, ctor in (
+            (r"CW(?:\((\d+)\)|(\d+))", cls.CW),
+            (r"cw(?:\((\d+)\)|(\d+))", cls.cw),
+            (r"C\[x\]/x\^(\d+)()", cls.truncated),
+            (r"tr(\d+)()", cls.truncated),
+        ):
             m = re.fullmatch(pat, n)
             if m:
-                return ctor(int(m.group(1)))
-        raise NotLaserReady(f"no built-in laser family {name!r}",
-                            "use W, CW(q), cw(q), C[x]/x^k, or LaserFamily.from_decomposition(...)")
+                return ctor(int(m.group(1) or m.group(2)))
+        raise NotLaserReady(
+            f"no built-in laser family {name!r}", "use W, CW(q), cw(q), C[x]/x^k, or LaserFamily.from_decomposition(...)"
+        )
 
     def builtin_tensor(self) -> Any:
         """The tensor of a built-in family (W, CW(q), cw(q), C[x]/x^k), from the package's builders."""
@@ -141,16 +168,21 @@ class LaserFamily:
 
         from .. import families as F
 
-        for pat, ctor in ((r"W", lambda: F.W()), (r"CW\((\d+)\)", F.CW), (r"cw\((\d+)\)", F.cw),
-                          (r"C\[x\]/x\^(\d+)", F.truncated_polynomial)):
+        for pat, ctor in (
+            (r"W", lambda: F.W()),
+            (r"CW\((\d+)\)", F.CW),
+            (r"cw\((\d+)\)", F.cw),
+            (r"C\[x\]/x\^(\d+)", F.truncated_polynomial),
+        ):
             m = re.fullmatch(pat, self.name)
             if m:
                 return ctor(*map(int, m.groups()))
         raise NotLaserReady(f"{self.name!r} is not a built-in family", "custom families carry .tensor")
 
     @classmethod
-    def from_decomposition(cls, dec: Any, name: str | None = None, rank_upper: int | None = None,
-                           rank_decomposition: Any = None) -> LaserFamily:
+    def from_decomposition(
+        cls, dec: Any, name: str | None = None, rank_upper: int | None = None, rank_decomposition: Any = None
+    ) -> LaserFamily:
         """Check a :class:`LevelDecomposition` and build the family. Raises with a hint if unsuitable.
 
         The recursion gives every leg permutation of a block the same value, so ``T`` must be
@@ -170,8 +202,10 @@ class LaserFamily:
             raise NotLaserReady("levels differ between legs", "use LevelDecomposition.symmetric(T, levels)")
         require_symmetric(T)
         if not dec.is_tight():
-            raise NotLaserReady(f"block totals {sorted(dec.totals())} are not constant",
-                                "try find_level_decompositions(T) for constant-sum levels")
+            raise NotLaserReady(
+                f"block totals {sorted(dec.totals())} are not constant",
+                "try find_level_decompositions(T) for constant-sum levels",
+            )
         D = dec.totals().pop()
         sup = dec.block_support()
         parts = dec.parts(0)
@@ -180,8 +214,9 @@ class LaserFamily:
             if 0 not in t:
                 continue
             if len(parts.get(0, [])) != 1:
-                raise NotLaserReady("level 0 must be one basis vector per leg",
-                                    "the edge-block rule needs a one-dimensional shared leg")
+                raise NotLaserReady(
+                    "level 0 must be one basis vector per leg", "the edge-block rule needs a one-dimensional shared leg"
+                )
             # T is symmetric, so checking (0, l, D-l) covers every permutation of it.
             if t[0] != 0:
                 continue
@@ -189,8 +224,10 @@ class LaserFamily:
             B = dec.block(t)
             a, b, c = B.shape
             if not (b == c and B.flattening_ranks() == (1, b, c)):
-                raise NotLaserReady(f"block {t} is not a nonsingular pairing (shape {B.shape})",
-                                    "edge blocks (0,l,D-l) must be full-rank square matrices on two legs")
+                raise NotLaserReady(
+                    f"block {t} is not a nonsingular pairing (shape {B.shape})",
+                    "edge blocks (0,l,D-l) must be full-rank square matrices on two legs",
+                )
             edges[l] = b
         units: dict[Triple, int] = {}
         for t in sup:
@@ -204,26 +241,49 @@ class LaserFamily:
         if rank_decomposition is not None:
             terms = [[list(map(frac_str, map(to_fraction, vec))) for vec in term] for term in rank_decomposition]
             if not verify_decomposition(T, terms):
-                raise NotLaserReady("rank_decomposition does not sum to the tensor",
-                                    "give terms (u, v, w) with T == sum u (x) v (x) w exactly")
+                raise NotLaserReady(
+                    "rank_decomposition does not sum to the tensor", "give terms (u, v, w) with T == sum u (x) v (x) w exactly"
+                )
             if rank_upper is not None and rank_upper != len(terms):
                 raise NotLaserReady("rank_upper disagrees with rank_decomposition", "give only one of them")
             rank_upper, status = len(terms), "proved"
         elif rank_upper is not None:
+            if isinstance(rank_upper, bool) or not isinstance(rank_upper, int) or rank_upper < 1:
+                raise NotLaserReady(f"rank_upper must be a positive integer, got {rank_upper!r}", "e.g. rank_upper=5")
+            fr = max(T.flattening_ranks())
+            if rank_upper < fr:
+                raise NotLaserReady(
+                    f"rank_upper = {rank_upper} is below the largest flattening rank {fr}",
+                    "the asymptotic rank is at least every flattening rank, so this cannot hold",
+                )
             status = "assumed"
         label = custom_label(name or T.name or "tensor")
         known = match_builtin(T)
         if known is not None:
-            probe = cls(label, D, tuple(edges), tuple(sup), None, True, "",
-                        tuple(sorted((t, r) for t, r in units.items() if r > 1)))
+            probe = cls(
+                label, D, tuple(edges), tuple(sup), None, True, "", tuple(sorted((t, r) for t, r in units.items() if r > 1))
+            )
             if known.same_structure(probe):
                 if rank_decomposition is not None or rank_upper is not None:
-                    raise NotLaserReady(f"this tensor is the built-in {known.name}, whose rank bound "
-                                        f"{known.rank_upper} is already proved", "drop rank_upper / rank_decomposition")
+                    raise NotLaserReady(
+                        f"this tensor is the built-in {known.name}, whose rank bound {known.rank_upper} is already proved",
+                        "drop rank_upper / rank_decomposition",
+                    )
                 return known  # the tensor IS a built-in: use its canonical name and proved rank bound
-        fam = cls(label, D, tuple(edges), tuple(sup), rank_upper, True, "from decomposition",
-                  tuple(sorted((t, r) for t, r in units.items() if r > 1)),
-                  rank_status=status, tensor=T, tensor_levels=tuple(dec.levels[0]), rank_decomposition=terms)
+        fam = cls(
+            label,
+            D,
+            tuple(edges),
+            tuple(sup),
+            rank_upper,
+            True,
+            "from decomposition",
+            tuple(sorted((t, r) for t, r in units.items() if r > 1)),
+            rank_status=status,
+            tensor=T,
+            tensor_levels=tuple(dec.levels[0]),
+            rank_decomposition=terms,
+        )
         return fam
 
     # -------------------------------------------------------------- structure
@@ -250,6 +310,7 @@ class LaserFamily:
         """Size of the pairing in block ``(0, b, mD-b)`` of ``T^{(x)m}``: ``[z^b] (sum_l edges[l] z^l)^m``."""
         return _edge_poly(self.edges, m)[b]
 
+    @precise
     def leaf(self, m: int, t: Triple, tau: arb) -> arb | None:
         """Value (log2, bits) of a leaf block, or None if the block needs a witness."""
         s = tuple(sorted(t))
@@ -272,15 +333,25 @@ class LaserFamily:
     # ---------------------------------------------------------------- JSON
     def same_structure(self, other: LaserFamily) -> bool:
         """Same block data (D, edges, support, unit blocks, symmetry); names and rank bounds ignored."""
-        return (self.D, self.edges, tuple(sorted(self.base_support)), tuple(sorted(self.unit_blocks)),
-                self.cyclic_symmetric) == (other.D, other.edges, tuple(sorted(other.base_support)),
-                                           tuple(sorted(other.unit_blocks)), other.cyclic_symmetric)
+        return (self.D, self.edges, tuple(sorted(self.base_support)), tuple(sorted(self.unit_blocks)), self.cyclic_symmetric) == (
+            other.D,
+            other.edges,
+            tuple(sorted(other.base_support)),
+            tuple(sorted(other.unit_blocks)),
+            other.cyclic_symmetric,
+        )
 
     def to_json(self) -> dict[str, Any]:
         """JSON-ready dict. Informational inside certificates: the verifier rebuilds the family."""
-        out = {"name": self.name, "D": self.D, "edges": list(self.edges),
-               "base_support": [list(t) for t in self.base_support], "rank_upper": self.rank_upper,
-               "cyclic_symmetric": self.cyclic_symmetric, "note": self.note}
+        out = {
+            "name": self.name,
+            "D": self.D,
+            "edges": list(self.edges),
+            "base_support": [list(t) for t in self.base_support],
+            "rank_upper": self.rank_upper,
+            "cyclic_symmetric": self.cyclic_symmetric,
+            "note": self.note,
+        }
         if self.unit_blocks:
             out["unit_blocks"] = [[list(t), r] for t, r in self.unit_blocks]
         return out
@@ -288,10 +359,21 @@ class LaserFamily:
     @classmethod
     def from_json(cls, d: dict[str, Any]) -> LaserFamily:
         """Inverse of :meth:`to_json` (no checks against a tensor; see :func:`verify`)."""
-        return cls(d["name"], int(d["D"]), tuple(int(x) for x in d["edges"]),
-                   tuple(sorted(tuple(int(y) for y in t) for t in d["base_support"])),  # type: ignore[misc]
-                   d.get("rank_upper"), bool(d.get("cyclic_symmetric", True)), d.get("note", ""),
-                   tuple((tuple(int(y) for y in t), int(r)) for t, r in d.get("unit_blocks", [])))  # type: ignore[misc]
+        return cls(
+            d["name"],
+            int(d["D"]),
+            tuple(int(x) for x in d["edges"]),
+            tuple(sorted(tuple(int(y) for y in t) for t in d["base_support"])),  # type: ignore[misc]
+            d.get("rank_upper"),
+            bool(d.get("cyclic_symmetric", True)),
+            d.get("note", ""),
+            tuple((tuple(int(y) for y in t), int(r)) for t, r in d.get("unit_blocks", [])),
+        )  # type: ignore[misc]
+
+
+def _check_param(name: str, v: object, least: int) -> None:
+    if isinstance(v, bool) or not isinstance(v, int) or v < least:
+        raise NotLaserReady(f"{name} must be an integer >= {least}, got {v!r}", f"e.g. {name}={least + 1}")
 
 
 def require_symmetric(T: Any) -> None:
@@ -304,7 +386,8 @@ def require_symmetric(T: Any) -> None:
         + (f": T{list(bad[0])} = {bad[1]} but T{list(bad[2])} = {bad[3]}" if bad else f" (shape {T.shape})"),
         "Le Gall's recursion gives every reordering of a block's levels the same value, which is only valid "
         "when T[i,j,k] is unchanged by every reordering of (i,j,k). Write T in a basis where it is symmetric "
-        "(check T.is_symmetric()), or use rate_bounds() for support and quantum bounds")
+        "(check T.is_symmetric()), or use rate_bounds() for support and quantum bounds",
+    )
 
 
 CUSTOM_SUFFIX = " (custom)"
@@ -328,12 +411,19 @@ def clean_name(name: str, *, strict: bool = False) -> str:
         for a, b in _ASCII_MAP.items():
             n = n.replace(a, b)
         n = unicodedata.normalize("NFKC", n).strip()
-    ok = (n == unicodedata.normalize("NFKC", n) and n == n.strip() and 0 < len(n) <= 80
-          and all(" " <= ch <= "~" for ch in n) and "  " not in n)
+    ok = (
+        n == unicodedata.normalize("NFKC", n)
+        and n == n.strip()
+        and 0 < len(n) <= 80
+        and all(" " <= ch <= "~" for ch in n)
+        and "  " not in n
+    )
     if not ok:
-        raise NotLaserReady(f"name {name!r} is not plain printable ASCII",
-                            "use letters, digits, spaces and ASCII punctuation only (no lookalike or invisible "
-                            "characters, no leading/trailing or double spaces)")
+        raise NotLaserReady(
+            f"name {name!r} is not plain printable ASCII",
+            "use letters, digits, spaces and ASCII punctuation only (no lookalike or invisible "
+            "characters, no leading/trailing or double spaces)",
+        )
     return n
 
 

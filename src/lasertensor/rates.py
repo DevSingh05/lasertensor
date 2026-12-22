@@ -31,7 +31,7 @@ from typing import Any
 
 from flint import arb
 
-from ._numbers import ball, binary_entropy, enclosure, entropy, frac_str, log2, to_fraction
+from ._numbers import ball, binary_entropy, check_omega, enclosure, entropy, frac_str, log2, precise, to_fraction
 from .decomposition import is_tight
 from .errors import InconsistentBounds, InvalidOmega, InvalidTensor, LaserTensorError
 from .tensor import Index, Tensor
@@ -40,24 +40,27 @@ W_STAR = {Fraction(9, 4): Fraction("0.427104823989094"), Fraction("2.371339"): F
 """Certified r(W) lower bounds of paper 1 (Theorem 5.4), keyed by omega."""
 
 
-VALIDITY = ("any", "omega<=x", "omega>=x")
-
-
-def check_omega(omega: object, what: str = "omega") -> Fraction:
-    """``omega`` as an exact Fraction; raises :class:`InvalidOmega` unless 2 <= omega <= 3."""
-    w = to_fraction(omega)
-    if not 2 <= w <= 3:
-        raise InvalidOmega(f"{what} = {frac_str(w)} is outside [2, 3]",
-                           "the exponent satisfies 2 <= omega <= 3; e.g. omega='9/4' or '2.371339'")
-    return w
+VALIDITY = ("any", "omega<=x", "omega>=x", "omega=x")
+_INPUTS = {
+    "any": "valid for every omega",
+    "omega<=x": "valid if omega <= {x}",
+    "omega>=x": "valid if omega >= {x}",
+    "omega=x": "valid only if omega = {x} exactly",
+}
+_ALLOWED = {
+    "omega=x": {"any", "omega<=x", "omega>=x", "omega=x"},
+    "omega<=x": {"any", "omega<=x"},
+    "omega>=x": {"any", "omega>=x"},
+}
 
 
 @dataclass
 class Bound:
     """One rigorous bound on r(T): an Arb ball ``value``, the method, its source, and when it is valid.
 
-    ``validity`` is ``"any"`` (every omega), ``"omega<=x"`` or ``"omega>=x"``, where x is the
-    omega input of the :class:`RateBounds` it belongs to. ``inputs`` states the same in words.
+    ``validity`` is ``"any"`` (every omega), ``"omega<=x"``, ``"omega>=x"`` or ``"omega=x"``
+    (a theorem stated only for omega = x, such as paper 2's results under omega = 9/4), where x
+    is the omega input of the :class:`RateBounds` it belongs to. ``inputs`` says the same in words.
     """
 
     value: arb
@@ -72,8 +75,13 @@ class Bound:
 
     def to_json(self) -> dict[str, Any]:
         """JSON-ready dict (value as an outward-rounded enclosure)."""
-        return {"value": enclosure(self.value, 10), "method": self.method, "validity": self.validity,
-                "inputs": self.inputs, "source": self.source}
+        return {
+            "value": enclosure(self.value, 10),
+            "method": self.method,
+            "validity": self.validity,
+            "inputs": self.inputs,
+            "source": self.source,
+        }
 
 
 @dataclass
@@ -84,6 +92,11 @@ class RateBounds:
     bound applies then). If you only know an inequality, use :meth:`under`:
     ``under("omega<=x")`` keeps lower bounds valid for omega <= x and only omega-free upper
     bounds; ``under("omega>=x")`` the reverse. ``candidates`` lists every bound with its validity.
+
+    ``inconsistent`` is True when the best lower bound exceeds the best upper bound at omega = x.
+    All bounds are proved, so this means the assumption omega = x is impossible (for example
+    W at omega = 3: the laser gives r(W) >= 0.3669 for all omega <= 3, while omega = 3 would force
+    r(W) <= 1/3). ``fingerprint`` identifies the tensor independently of its name.
     """
 
     tensor: str
@@ -92,6 +105,7 @@ class RateBounds:
     upper: Bound | None = None
     candidates: list[Bound] = field(default_factory=list)
     kinds: dict[int, str] = field(default_factory=dict)
+    fingerprint: dict[str, Any] | None = None
 
     def add(self, b: Bound, kind: str) -> None:
         """Record bound ``b`` (``kind`` is ``"lower"`` or ``"upper"``), keeping the best of each kind."""
@@ -99,9 +113,7 @@ class RateBounds:
             raise ValueError("kind is 'lower' or 'upper'")
         if (kind, b.validity) in (("lower", "omega>=x"), ("upper", "omega<=x")):
             raise ValueError(f"a {kind} bound with validity {b.validity} is not one this package produces")
-        x = frac_str(self.omega)
-        b.inputs = {"any": "valid for every omega", "omega<=x": f"valid if omega <= {x}",
-                    "omega>=x": f"valid if omega >= {x}"}[b.validity]
+        b.inputs = _INPUTS[b.validity].format(x=frac_str(self.omega))
         self.candidates.append(b)
         self.kinds[id(b)] = kind
         if kind == "lower" and (self.lower is None or b.value.lower() > self.lower.value.lower()):
@@ -111,8 +123,7 @@ class RateBounds:
 
     def under(self, assumption: str = "omega=x") -> tuple[Bound | None, Bound | None]:
         """Best (lower, upper) valid under ``"omega=x"``, ``"omega<=x"`` or ``"omega>=x"``."""
-        ok = {"omega=x": {"any", "omega<=x", "omega>=x"}, "omega<=x": {"any", "omega<=x"},
-              "omega>=x": {"any", "omega>=x"}}
+        ok = _ALLOWED
         if assumption not in ok:
             raise ValueError("assumption is 'omega=x', 'omega<=x' or 'omega>=x'")
         lows = [b for b in self.candidates if self.kinds[id(b)] == "lower" and b.validity in ok[assumption]]
@@ -131,33 +142,55 @@ class RateBounds:
         """(best lower, best upper) if omega = x exactly, as floats rounded outward; (0, inf) if none."""
         return self.interval_under("omega=x")
 
+    def inconsistent_under(self, assumption: str = "omega=x") -> bool:
+        """True if, under ``assumption``, the best lower bound exceeds the best upper bound."""
+        lo, hi = self.under(assumption)
+        return bool(lo and hi and lo.value.lower() > hi.value.upper())
+
+    @property
+    def inconsistent(self) -> bool:
+        """True if the bounds at omega = x contradict each other, i.e. omega = x is impossible."""
+        return self.inconsistent_under("omega=x")
+
     def check_consistent(self) -> None:
-        """Raise :class:`InconsistentBounds` if the best lower bound exceeds the best upper bound."""
-        if self.lower and self.upper and self.lower.value.lower() > self.upper.value.upper():
+        """Raise :class:`InconsistentBounds` if :attr:`inconsistent`."""
+        if self.inconsistent:
             lo, hi = self.lower, self.upper
+            assert lo is not None and hi is not None
             raise InconsistentBounds(
                 f"at omega = {frac_str(self.omega)} the lower bound {float(lo.value.lower()):.10f} ({lo.method}, "
                 f"{lo.inputs}) exceeds the upper bound {float(hi.value.upper()):.10f} ({hi.method}, {hi.inputs})",
-                f"so omega != {frac_str(self.omega)}; use a value of omega you assume, e.g. 9/4")
+                f"all bounds are proved, so omega = {frac_str(self.omega)} is impossible; "
+                f"under('omega<=x') / under('omega>=x') still give valid one-sided bounds",
+            )
 
     def to_json(self) -> dict[str, Any]:
         """JSON-ready dict: the interval if omega = x exactly, the one-sided intervals, every candidate."""
+
         def side(a: str) -> dict[str, Any]:
             lo, hi = self.under(a)
             return {"lower": lo.to_json() if lo else None, "upper": hi.to_json() if hi else None}
 
-        return {"tensor": self.tensor, "omega": frac_str(self.omega),
-                "lower": self.lower.to_json() if self.lower else None,
-                "upper": self.upper.to_json() if self.upper else None,
-                "if_omega_at_most": side("omega<=x"), "if_omega_at_least": side("omega>=x"),
-                "all": [dict(b.to_json(), kind=self.kinds[id(b)]) for b in self.candidates]}
+        return {
+            "tensor": self.tensor,
+            "fingerprint": self.fingerprint,
+            "omega": frac_str(self.omega),
+            "inconsistent": self.inconsistent,
+            "lower": self.lower.to_json() if self.lower else None,
+            "upper": self.upper.to_json() if self.upper else None,
+            "if_omega_at_most": side("omega<=x"),
+            "if_omega_at_least": side("omega>=x"),
+            "all": [dict(b.to_json(), kind=self.kinds[id(b)]) for b in self.candidates],
+        }
 
     def __repr__(self) -> str:
         lo, hi = self.interval
-        return f"RateBounds({self.tensor}: {lo:.10f} <= r <= {hi:.10f} if omega = {frac_str(self.omega)} exactly)"
+        tag = "; INCONSISTENT: omega = x is impossible" if self.inconsistent else ""
+        return f"RateBounds({self.tensor}: {lo:.10f} <= r <= {hi:.10f} if omega = {frac_str(self.omega)} exactly{tag})"
 
 
 # ------------------------------------------------------------ general bounds
+@precise
 def sandwich(log2_subrank_lower: object, log2_rank_upper: object, omega: object) -> tuple[arb, arb]:
     """``(log2 Q~/omega, log2 R~/omega)`` as balls. Inputs may be rationals or balls.
 
@@ -177,6 +210,7 @@ def _marginals(S: list[Index], P: list[Fraction]) -> list[dict[int, Fraction]]:
     return M
 
 
+@precise
 def support_lower_bound(support: list[Index], P: list[object], omega: object) -> arb:
     """``min_i H(P_i)/omega`` for a law P on a TIGHT support (raises if not tight)."""
     S = [tuple(s) for s in support]
@@ -198,6 +232,7 @@ def support_lower_bound(support: list[Index], P: list[object], omega: object) ->
     return lo / ball(w)
 
 
+@precise
 def quantum_upper_bound(support: list[Index], theta: list[object], marginals: list[dict[int, object]]) -> arb:
     """``(1/2) max_{u in S} sum_i -theta_i log2 m_i(u_i)``: a rate upper bound valid for every omega.
 
@@ -361,6 +396,7 @@ def _minimax_theta(cost: Any) -> list[float]:
     return list(cands[int(np.argmin(vals))])
 
 
+@precise
 def support_bounds(support: list[Index], witness: dict[str, Any], omega: object) -> tuple[arb | None, arb]:
     """Rigorous ``(lower, upper)`` from a witness: lower is None unless the support is tight."""
     S = [tuple(s) for s in support]
@@ -375,25 +411,35 @@ def support_bounds(support: list[Index], witness: dict[str, Any], omega: object)
 
 
 # ------------------------------------------------------------- known formulas
+@precise
 def pair_transfer(q: int, omega: object = "9/4") -> arb:
-    """Paper 2, Thm 6.2 (conditional on omega = 9/4): ``r(cw_q) >= w* + log2(q)/3``, also for CW_q."""
-    w = to_fraction(omega)
-    if w not in W_STAR:
-        raise InvalidTensor(f"no certified W witness at omega={frac_str(w)}", "available at 9/4 and 2.371339")
+    """Paper 2, Thm 6.2: ``r(cw_q) >= w* + log2(q)/3``, also for CW_q.
+
+    Paper 2 states it only under (S), omega = 9/4 exactly, so other values are refused.
+    """
+    w = check_omega(omega)
+    if w != Fraction(9, 4):
+        raise InvalidOmega(
+            f"pair transfer is stated only for omega = 9/4, not {frac_str(w)}",
+            "paper 2, Thm 6.2 is conditional on (S): omega = 9/4",
+        )
     return ball(W_STAR[w]) + log2(q) / 3
 
 
+@precise
 def cw_binary_support_upper(q: int) -> arb:
     """Paper 2: ``r(cw_q) <= h(1/3)/2 + log2(q)/3`` (quantum functionals, any omega)."""
     return binary_entropy(Fraction(1, 3)) / 2 + log2(q) / 3
 
 
+@precise
 def CW_degree_tilt_upper(q: int) -> arb:
     """Paper 2: ``r(CW_q) <= [log2(1+qt+t^2) - (2/3) log2 t]/2`` at ``t = (sqrt(q^2+32)-q)/8``."""
     t = ((arb(q * q + 32)).sqrt() - q) / 8
     return (log2(1 + q * t + t * t) - 2 * log2(t) / 3) / 2
 
 
+@precise
 def null_algebra_rate(q: int) -> arb:
     """Paper 2, Thm 5.1 (proved, no omega input), q >= 4: ``r(A_q) = 1/2 + log2(q)/4``."""
     if q < 4:
@@ -401,16 +447,19 @@ def null_algebra_rate(q: int) -> arb:
     return arb(1) / 2 + log2(q) / 4
 
 
+@precise
 def group_algebra_rate(degrees: list[int], omega: object = "9/4") -> arb:
-    """Paper 2 (conditional on omega): ``r(C[G]) = log2(sum_i d_i^omega)/omega`` for irrep degrees d_i.
+    """Paper 2 (under (S), omega = 9/4): ``r(C[G]) = log2(sum_i d_i^omega)/omega`` for irrep degrees d_i.
 
-    Exact only at the true omega; ``omega`` must lie in [2, 3].
+    The same formula is the rate of any direct sum of squares ``(+)_i <d_i,d_i,d_i>``. Paper 2
+    states it under (S); ``rate_bounds`` therefore uses it only at omega = 9/4.
     """
     w = ball(check_omega(omega))
     z = sum(((w * arb(d).log()).exp() for d in degrees), arb(0))
     return log2(z) / w
 
 
+@precise
 def rectangle_rate(a: int, b: int, c: int) -> arb:
     """Paper 2 (proved): ``r(<a,b,c>) = log2(xy)/2`` with x <= y the two smallest of a, b, c."""
     x, y, _ = sorted((a, b, c))
@@ -437,39 +486,57 @@ def _paper_witness(S: list[Index]) -> dict[str, Any] | None:
 
 
 # ------------------------------------------------------------------ dispatcher
-def rate_bounds(tensor: Tensor | str, omega: object = "9/4", *, laser_level: int | None = None,
-                use_laser: bool = True) -> RateBounds:
+@precise
+def rate_bounds(
+    tensor: Tensor | str, omega: object = "9/4", *, laser_level: int | None = None, use_laser: bool = True, strict: bool = False
+) -> RateBounds:
     """Best known/computable bounds on ``r(T)`` from everything in this package.
 
-    Known families (W, CW_q, cw_q, C[x]/x^k, A_q, unit, square matmul) use the
-    formulas and shipped certificates of the two papers; any other tensor gets
-    support/quantum bounds (and a laser bound if a suitable level decomposition exists).
+    Known families (W, CW_q, cw_q, C[x]/x^k, A_q, unit, matmul ``<l,m,n>``, group algebras
+    C[G]) use the formulas and shipped certificates of the two papers; every tensor gets the
+    flattening cap and support/quantum bounds (and a laser bound if a suitable level
+    decomposition exists). Each bound records which way it stays valid in omega (see
+    :class:`Bound`). The tensor is named by :func:`~lasertensor.families.identify` if it is a
+    built-in family member, otherwise ``"<its name> (custom)"``; its own name is never trusted.
+
+    ``omega`` must lie in [2, 3]. If the bounds contradict each other at omega = x the result
+    has ``inconsistent = True`` (omega = x is impossible); with ``strict=True`` that raises
+    :class:`~lasertensor.InconsistentBounds` instead.
     """
     from . import families as F
 
     T = F.parse_name(tensor) if isinstance(tensor, str) else tensor
     w = check_omega(omega)
     wb = ball(w)
-    out = RateBounds(T.name or "tensor", w)
+    ident = F.identify(T)
+    out = RateBounds(ident["name"] if ident else _custom_name(T), w, fingerprint=T.fingerprint())
+    fam, params = (ident["family"], ident["params"]) if ident else (None, ())
     S = T.support
     if not S:
         out.add(Bound(arb(0), "zero tensor"), "lower")
         out.add(Bound(arb(0), "zero tensor"), "upper")
         return out
-    a, b, c = T.shape
-    n = a
-    # identity families
-    if F.unit(a) == T and a == b == c:
-        v = log2(a) / wb
+    if fam == "unit":
+        v = log2(params[0]) / wb
         out.add(Bound(v, "unit tensor: log2 Q~/omega, Q~ = r", "omega<=x", "paper 1, Prop. 3.1"), "lower")
         out.add(Bound(v, "unit tensor: log2 R~/omega, R~ = r", "omega>=x", "paper 1, Prop. 3.1"), "upper")
-        return out
-    k = round(math.sqrt(a)) if a == b == c else 0
-    if k * k == a and F.matmul(k) == T:
-        v = log2(k)
-        out.add(Bound(v, "<n,n,n> converts to itself"), "lower")
-        out.add(Bound(v, "log2 R~/omega with R~ = n^omega", "any", "paper 1, Prop. 3.1"), "upper")
-        return out
+        return _finish(out, strict)
+    if fam == "matmul":
+        v = rectangle_rate(*params)
+        out.add(Bound(v, "rectangle: half the smaller cut (exact)", "any", "paper 2, Lemma (root), proved"), "lower")
+        out.add(Bound(v, "rectangle: half the smaller cut (exact)", "any", "paper 2, Lemma (root), proved"), "upper")
+        return _finish(out, strict)
+    # every tensor: r(T) <= log2 Q~/2 <= (1/2) log2 (min flattening rank)
+    fr = min(T.flattening_ranks())
+    out.add(
+        Bound(
+            log2(fr) / 2,
+            "flattening cap: (1/2) log2 min flattening rank",
+            "any",
+            "paper 2, Prop. (spectral duality): r <= log2 Q~/2, and Q~ <= every flattening rank",
+        ),
+        "upper",
+    )
     # generic: support/quantum
     witnesses = [("paper 2 witness", _paper_witness(S)), ("optimised witness", None)]
     for label, wit in witnesses:
@@ -480,30 +547,33 @@ def rate_bounds(tensor: Tensor | str, omega: object = "9/4", *, laser_level: int
             lo, up = support_bounds(S, wit, w)
             out.add(Bound(up, f"quantum functional ({label})", "any", "CVZ 2023; paper 2 eq. (dual)"), "upper")
             if lo is not None:
-                out.add(Bound(lo, f"tight support: min_i H(P_i)/omega ({label})", "omega<=x",
-                              "Strassen 1991; paper 2 §6"), "lower")
+                out.add(
+                    Bound(lo, f"tight support: min_i H(P_i)/omega ({label})", "omega<=x", "Strassen 1991; paper 2 §6"), "lower"
+                )
         except InvalidTensor:
             pass
-    # family-specific
-    if F.W() == T:
+    s9 = w == Fraction(9, 4)  # (S): results paper 2 states only for omega = 9/4
+    if fam == "W":
         out.add(Bound(log2(2) / wb, "log2 R~(W)/omega, R~(W) = 2", "omega>=x", "paper 1, Cor. 4.1"), "upper")
-    if n >= 2 and F.cw(n - 1) == T:
-        q = n - 1
+    if fam == "cw":
+        q = params[0]
         out.add(Bound(log2(q + 2) / wb, "log2 R~/omega, border rank q+2", "omega>=x", "CW90; paper 1, Prop. 6.1"), "upper")
         out.add(Bound(cw_binary_support_upper(q), "binary support", "any", "paper 2 §6"), "upper")
-        if w in W_STAR:
-            out.add(Bound(pair_transfer(q, w), "pair transfer from W", "omega<=x", "paper 2, Thm 6.2"), "lower")
-    if n >= 3 and F.CW(n - 2) == T:
-        q = n - 2
+        if s9:
+            out.add(Bound(pair_transfer(q, w), "pair transfer from W", "omega=x", "paper 2, Thm 6.2 (under (S))"), "lower")
+    if fam == "CW":
+        q = params[0]
         out.add(Bound(log2(q + 2) / wb, "log2 R~/omega, border rank q+2", "omega>=x", "CW90"), "upper")
         out.add(Bound(CW_degree_tilt_upper(q), "degree tilt", "any", "paper 2 §6"), "upper")
-        if w in W_STAR:
-            out.add(Bound(pair_transfer(q, w), "pair transfer (CW_q restricts to cw_q)", "omega<=x",
-                          "paper 2, Thm 6.2"), "lower")
-    if n >= 3 and F.truncated_polynomial(n) == T:
-        out.add(Bound(log2(n) / wb, "log2 R~/omega, asymptotic rank k", "omega>=x", "paper 2 §6"), "upper")
-    if n >= 2 and F.null_algebra(n - 1) == T:
-        q = n - 1
+        if s9:
+            out.add(
+                Bound(pair_transfer(q, w), "pair transfer (CW_q restricts to cw_q)", "omega=x", "paper 2, Thm 6.2 (under (S))"),
+                "lower",
+            )
+    if fam == "truncated_polynomial":
+        out.add(Bound(log2(params[0]) / wb, "log2 R~/omega, asymptotic rank k", "omega>=x", "paper 2 §6"), "upper")
+    if fam == "null_algebra":
+        q = params[0]
         if q >= 4:
             v = null_algebra_rate(q)
             out.add(Bound(v, "shared leg (exact)", "any", "paper 2, Thm 5.1"), "lower")
@@ -511,11 +581,16 @@ def rate_bounds(tensor: Tensor | str, omega: object = "9/4", *, laser_level: int
         else:
             out.add(Bound(log2(q) / 2, "partial sum", "any", "paper 2"), "lower")
             out.add(Bound(log2(q + 1) / wb, "log2 R~/omega, smoothing R~ = q+1", "omega>=x", "Strassen 1991"), "upper")
+    if fam == "group_algebra" and s9:
+        v = group_algebra_rate(F.group_degrees(params[0]), w)
+        src = "paper 2, Applications (Wedderburn; under (S))"
+        out.add(Bound(v, "group algebra: log2(sum d_i^omega)/omega (exact)", "omega=x", src), "lower")
+        out.add(Bound(v, "group algebra: log2(sum d_i^omega)/omega (exact)", "omega=x", src), "upper")
     if use_laser:
         try:
             from .laser.api import laser_bound
 
-            level = laser_level or (16 if F.W() == T else 8)
+            level = laser_level or (16 if fam == "W" else 8)
             tries = [laser_bound(T, omega=frac_str(w), level=level)]
             for lv in (4, 2):
                 if lv < level:
@@ -525,9 +600,30 @@ def rate_bounds(tensor: Tensor | str, omega: object = "9/4", *, laser_level: int
                         break
             for res in tries:
                 if res.verified:
-                    out.add(Bound(res.verification.best.rate, f"laser (Le Gall recursion, power {res.level})",  # type: ignore[union-attr]
-                                  "omega<=x", res.source), "lower")
+                    out.add(
+                        Bound(
+                            res.verification.best.rate,
+                            f"laser (Le Gall recursion, power {res.level})",  # type: ignore[union-attr]
+                            "omega<=x",
+                            res.source,
+                        ),
+                        "lower",
+                    )
         except LaserTensorError:  # the laser part is optional: no level structure, search failed, ...
             pass
-    out.check_consistent()
+    return _finish(out, strict)
+
+
+def _finish(out: RateBounds, strict: bool) -> RateBounds:
+    if strict:
+        out.check_consistent()
     return out
+
+
+def _custom_name(T: Tensor) -> str:
+    from .laser.family import custom_label
+
+    try:
+        return custom_label(T.name or "tensor")
+    except LaserTensorError:
+        return "tensor (custom)"

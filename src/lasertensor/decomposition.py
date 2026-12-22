@@ -134,8 +134,10 @@ class LevelDecomposition:
                 raise NotLaserReady(f"levels must be >= 0, got {lv!r}", "shift them so the smallest level is 0")
         for t in range(3):
             if len(self.levels[t]) != self.tensor.shape[t]:
-                raise NotLaserReady(f"leg {t} has {self.tensor.shape[t]} basis vectors but "
-                                    f"{len(self.levels[t])} levels", "give one level per basis vector")
+                raise NotLaserReady(
+                    f"leg {t} has {self.tensor.shape[t]} basis vectors but {len(self.levels[t])} levels",
+                    "give one level per basis vector",
+                )
 
     @classmethod
     def symmetric(cls, T: Tensor, levels: Sequence[int]) -> LevelDecomposition:
@@ -183,13 +185,16 @@ class LevelDecomposition:
             lv.append([sum(self.levels[t][(x // d**p) % d] for p in range(n)) for x in range(d**n)])
         return LevelDecomposition(T, tuple(lv))  # type: ignore[arg-type]
 
-    def laser_family(self, name: str | None = None, rank_upper: int | None = None,  # noqa: ANN201
-                     rank_decomposition: Any = None):
+    def laser_family(
+        self,
+        name: str | None = None,
+        rank_upper: int | None = None,  # noqa: ANN201
+        rank_decomposition: Any = None,
+    ):
         """Check the Le Gall recursion's hypotheses and return a :class:`LaserFamily`."""
         from .laser.family import LaserFamily
 
-        return LaserFamily.from_decomposition(self, name=name, rank_upper=rank_upper,
-                                              rank_decomposition=rank_decomposition)
+        return LaserFamily.from_decomposition(self, name=name, rank_upper=rank_upper, rank_decomposition=rank_decomposition)
 
 
 def find_level_decompositions(T: Tensor, max_level: int = 8) -> list[LevelDecomposition]:

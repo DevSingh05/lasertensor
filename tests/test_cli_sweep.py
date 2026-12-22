@@ -61,8 +61,8 @@ def test_cli_tensor_file(capsys, tmp_path):
 
 def test_sweep():
     rows = lt.sweep(["CW1", "CW2", "W", "unit3"], omega="9/4", level=4)
-    assert [r["tensor"] for r in rows[:2]] == ["CW2", "CW1"]
+    assert [r["tensor"] for r in rows[:2]] == ["CW(2)", "CW(1)"]
     bad = [r for r in rows if not r["ok"]]
-    assert len(bad) == 1 and bad[0]["tensor"] == "unit3" and bad[0]["error"]["hint"]
+    assert len(bad) == 1 and bad[0]["input"] == "'unit3'" and bad[0]["error"]["hint"]
     rows = lt.sweep([lt.cw(2), lt.cw(3)], method="rates", workers=2)
     assert all(r["ok"] for r in rows) and rows[0]["rate_lower"] > rows[1]["rate_lower"] - 1

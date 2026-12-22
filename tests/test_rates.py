@@ -49,8 +49,7 @@ def test_paper2_group_rows(key, deg):
 def test_paper2_null_algebras():
     assert floor_dec(lt.rate_bounds(lt.null_algebra(2)).lower.value, 10) == lt.lookup("A2")["lower"]
     assert floor_dec(rates.null_algebra_rate(16), 10) == lt.lookup("A16")["lower"] == "1.5000000000"
-    up3 = [c for c in lt.rate_bounds(lt.null_algebra(3)).candidates if "paper 2 witness" in c.method
-           and "quantum" in c.method][0]
+    up3 = [c for c in lt.rate_bounds(lt.null_algebra(3)).candidates if "paper 2 witness" in c.method and "quantum" in c.method][0]
     assert ceil_dec(up3.value, 10) == lt.lookup("A3")["upper"]
 
 

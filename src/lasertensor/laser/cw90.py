@@ -20,10 +20,11 @@ from fractions import Fraction
 
 from flint import arb
 
-from .._numbers import ball, entropy, frac_str, log2, to_fraction
+from .._numbers import ball, entropy, frac_str, log2, precise, to_fraction
 from ..errors import SearchFailed
 
 
+@precise
 def level1_log2_value(q: int, rho: object, b: object) -> arb:
     """Ball enclosing the level-1 bound on log2 V_{rho/3}(CW_q) at weight b."""
     r, bb = to_fraction(rho), to_fraction(b)
@@ -33,6 +34,7 @@ def level1_log2_value(q: int, rho: object, b: object) -> arb:
     return entropy([2 * a + bb, 2 * bb, a]) + ball(r) * ball(bb) * log2(q)
 
 
+@precise
 def level2_log2_value(q: int, rho: object, b: object, c: object, d: object) -> arb:
     """Ball enclosing the level-2 bound on log2 V_{rho/3}(CW_q^(x)2) at weights (b, c, d)."""
     r = to_fraction(rho)
@@ -69,8 +71,12 @@ def _f2(q: int, rho: float, x: list[float]) -> float:
         return -math.inf
     tau = rho / 3
     P = [2 * a + 2 * b + c, 2 * b + 2 * d, 2 * c + d, 2 * b, a]
-    return (_H(P) + 6 * b * tau * math.log2(2 * q) + 3 * c * tau * math.log2(q * q + 2)
-            + 3 * d * (2 / 3 + tau * math.log2(q) + math.log2(q ** (3 * tau) + 2) / 3))
+    return (
+        _H(P)
+        + 6 * b * tau * math.log2(2 * q)
+        + 3 * c * tau * math.log2(q * q + 2)
+        + 3 * d * (2 / 3 + tau * math.log2(q) + math.log2(q ** (3 * tau) + 2) / 3)
+    )
 
 
 def best_level1(q: int, rho: float) -> tuple[float, float]:
@@ -131,6 +137,7 @@ def _rat(x: float) -> Fraction:
     return Fraction(round(x * 10**15), 10**15)
 
 
+@precise
 def omega_bound(q: int, level: int = 1, digits: int = 7) -> dict[str, object]:
     """Certified ``omega < rho`` from CW90's level-1 or level-2 analysis of ``CW_q``.
 
@@ -160,7 +167,14 @@ def omega_bound(q: int, level: int = 1, digits: int = 7) -> dict[str, object]:
             val = level2_log2_value(q, rho, *x)
             point = dict(zip("bcd", map(frac_str, x)))
         if val - level * log2(q + 2) > 0:
-            return {"q": q, "level": level, "omega_upper_bound": frac_str(rho), "float": float(rho),
-                    "point": point, "log2_value_lower": float(val.lower()), "verified": True}
+            return {
+                "q": q,
+                "level": level,
+                "omega_upper_bound": frac_str(rho),
+                "float": float(rho),
+                "point": point,
+                "log2_value_lower": float(val.lower()),
+                "verified": True,
+            }
         rho += Fraction(1, scale)
     raise SearchFailed("could not certify a bound", "increase digits")

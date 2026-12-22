@@ -88,6 +88,7 @@ def strassen_decomposition() -> list[tuple[list[int], list[int], list[int]]]:
 
     Use with :func:`lasertensor.verify_decomposition` to check it exactly.
     """
+
     def A(*pairs: tuple[int, int, int]) -> list[int]:
         v = [0] * 4
         for i, j, c in pairs:
@@ -102,6 +103,7 @@ def strassen_decomposition() -> list[tuple[list[int], list[int], list[int]]]:
         return v
 
     a11, a12, a21, a22 = (0, 0), (0, 1), (1, 0), (1, 1)
+
     def L(*terms: tuple[tuple[int, int], int]) -> list[int]:
         return A(*[(p[0], p[1], c) for p, c in terms])
 
@@ -115,8 +117,15 @@ def strassen_decomposition() -> list[tuple[list[int], list[int], list[int]]]:
         (L((a12, 1), (a22, -1)), L((a21, 1), (a22, 1))),
     ]
     # C11 = M1+M4-M5+M7, C12 = M3+M5, C21 = M2+M4, C22 = M1-M2+M3+M6
-    uses = {0: [(0, 0, 1), (1, 1, 1)], 1: [(1, 0, 1), (1, 1, -1)], 2: [(0, 1, 1), (1, 1, 1)],
-            3: [(0, 0, 1), (1, 0, 1)], 4: [(0, 0, -1), (0, 1, 1)], 5: [(1, 1, 1)], 6: [(0, 0, 1)]}
+    uses = {
+        0: [(0, 0, 1), (1, 1, 1)],
+        1: [(1, 0, 1), (1, 1, -1)],
+        2: [(0, 1, 1), (1, 1, 1)],
+        3: [(0, 0, 1), (1, 0, 1)],
+        4: [(0, 0, -1), (0, 1, 1)],
+        5: [(1, 1, 1)],
+        6: [(0, 0, 1)],
+    }
     return [(u, v, Cv(*uses[r])) for r, (u, v) in enumerate(M)]
 
 
@@ -129,20 +138,33 @@ LEVELS: dict[str, Callable[[int], list[int]]] = {
 }
 
 FAMILIES: dict[str, dict[str, Any]] = {
-    "W": dict(builder=lambda: W(), params=[], doc="W tensor e100+e010+e001",
-              asymptotic_rank="2", asymptotic_subrank="2^h(1/3)"),
-    "unit": dict(builder=unit, params=["r"], doc="unit tensor <r>", asymptotic_rank="r",
-                 asymptotic_subrank="r"),
-    "matmul": dict(builder=matmul, params=["l", "m", "n"], doc="matrix multiplication <l,m,n>",
-                   asymptotic_rank="(lmn)^(omega/3) for square", asymptotic_subrank="n^2 for <n,n,n>"),
-    "CW": dict(builder=CW, params=["q"], doc="big Coppersmith-Winograd CW_q", asymptotic_rank="q+2",
-               asymptotic_subrank=None),
-    "cw": dict(builder=cw, params=["q"], doc="small Coppersmith-Winograd cw_q",
-               asymptotic_rank="between q+1 and q+2", asymptotic_subrank="2^h(1/3) q^(2/3)"),
-    "truncated_polynomial": dict(builder=truncated_polynomial, params=["k"], doc="C[x]/x^k",
-                                 asymptotic_rank="k", asymptotic_subrank=None),
-    "null_algebra": dict(builder=null_algebra, params=["q"], doc="square-zero radical algebra A_q",
-                         asymptotic_rank="q+1", asymptotic_subrank="2 sqrt(q) for q >= 4 (Strassen 1991)"),
+    "W": dict(builder=lambda: W(), params=[], doc="W tensor e100+e010+e001", asymptotic_rank="2", asymptotic_subrank="2^h(1/3)"),
+    "unit": dict(builder=unit, params=["r"], doc="unit tensor <r>", asymptotic_rank="r", asymptotic_subrank="r"),
+    "matmul": dict(
+        builder=matmul,
+        params=["l", "m", "n"],
+        doc="matrix multiplication <l,m,n>",
+        asymptotic_rank="(lmn)^(omega/3) for square",
+        asymptotic_subrank="n^2 for <n,n,n>",
+    ),
+    "CW": dict(builder=CW, params=["q"], doc="big Coppersmith-Winograd CW_q", asymptotic_rank="q+2", asymptotic_subrank=None),
+    "cw": dict(
+        builder=cw,
+        params=["q"],
+        doc="small Coppersmith-Winograd cw_q",
+        asymptotic_rank="between q+1 and q+2",
+        asymptotic_subrank="2^h(1/3) q^(2/3)",
+    ),
+    "truncated_polynomial": dict(
+        builder=truncated_polynomial, params=["k"], doc="C[x]/x^k", asymptotic_rank="k", asymptotic_subrank=None
+    ),
+    "null_algebra": dict(
+        builder=null_algebra,
+        params=["q"],
+        doc="square-zero radical algebra A_q",
+        asymptotic_rank="q+1",
+        asymptotic_subrank="2 sqrt(q) for q >= 4 (Strassen 1991)",
+    ),
 }
 
 
@@ -173,9 +195,17 @@ def _group_table(name: str) -> tuple[list[Any], Any, Any]:
     if n == "Q8":
         # quaternion units as (sign, unit) with unit in 1, i, j, k
         tab = {("1", u): (1, u) for u in "1ijk"} | {(u, "1"): (1, u) for u in "1ijk"}
-        tab |= {("i", "i"): (-1, "1"), ("j", "j"): (-1, "1"), ("k", "k"): (-1, "1"),
-                ("i", "j"): (1, "k"), ("j", "k"): (1, "i"), ("k", "i"): (1, "j"),
-                ("j", "i"): (-1, "k"), ("k", "j"): (-1, "i"), ("i", "k"): (-1, "j")}
+        tab |= {
+            ("i", "i"): (-1, "1"),
+            ("j", "j"): (-1, "1"),
+            ("k", "k"): (-1, "1"),
+            ("i", "j"): (1, "k"),
+            ("j", "k"): (1, "i"),
+            ("k", "i"): (1, "j"),
+            ("j", "i"): (-1, "k"),
+            ("k", "j"): (-1, "i"),
+            ("i", "k"): (-1, "j"),
+        }
         els = [(s, u) for s in (1, -1) for u in "1ijk"]
 
         def mul_q(a: Any, b: Any) -> Any:
@@ -197,8 +227,10 @@ def _group_table(name: str) -> tuple[list[Any], Any, Any]:
         if kind == "S":
             els = allp
         else:
+
             def sign(p: tuple[int, ...]) -> int:
                 return (-1) ** sum(1 for i in range(k) for j in range(i + 1, k) if p[i] > p[j])
+
             els = [p for p in allp if sign(p) == 1]
     else:
         if k % 2 or k < 4:
@@ -230,6 +262,87 @@ def group_algebra(group: str) -> Tensor:
     return Tensor(ent, (N, N, N), name=f"C[{group}]")
 
 
+GROUP_DEGREES: dict[str, list[int]] = {
+    "S_3": [1, 1, 2],
+    "D8": [1, 1, 1, 1, 2],
+    "Q8": [1, 1, 1, 1, 2],
+    "A4": [1, 1, 1, 3],
+    "S_4": [1, 1, 2, 3, 3],
+    "A5": [1, 3, 3, 4, 5],
+}
+"""Irreducible degrees of the non-abelian groups :func:`group_algebra` builds (C<n>: n ones)."""
+
+
+def group_degrees(group: str) -> list[int]:
+    """Irreducible character degrees of a group :func:`group_algebra` knows."""
+    import re
+
+    m = re.fullmatch(r"C(\d+)", group)
+    if m:
+        return [1] * int(m.group(1))
+    m = re.fullmatch(r"D(\d+)", group)
+    if m and int(m.group(1)) % 2 == 0 and int(m.group(1)) >= 4:
+        r = int(m.group(1)) // 2
+        return [1, 1] + [2] * ((r - 1) // 2) if r % 2 else [1, 1, 1, 1] + [2] * ((r - 2) // 2)
+    key = group if group in GROUP_DEGREES else group.replace("S", "S_") if re.fullmatch(r"S\d", group) else group
+    if key in GROUP_DEGREES:
+        return list(GROUP_DEGREES[key])
+    raise InvalidTensor(f"irreducible degrees of {group!r} are not tabulated", f"known: C<n>, D<2n>, {', '.join(GROUP_DEGREES)}")
+
+
+def identify(T: Tensor) -> dict[str, Any] | None:
+    """Recognise ``T`` as a member of a built-in family *in this exact basis*.
+
+    Returns ``{"family", "params", "name"}`` (``name`` is the canonical display name, e.g.
+    ``"CW(5)"``), or None. The tensor's own ``name`` attribute is ignored.
+    """
+    import math
+
+    a, b, c = T.shape
+    n = a
+    cands: list[tuple[str, tuple[int, ...], str, Callable[[], Tensor]]] = []
+    if a == b == c:
+        cands += [("W", (), "W", W)] if n == 2 else []
+        cands += [("unit", (n,), f"<{n}>", lambda: unit(n))]
+        if n >= 3:
+            cands += [
+                ("CW", (n - 2,), f"CW({n - 2})", lambda: CW(n - 2)),
+                ("truncated_polynomial", (n,), f"C[x]/x^{n}", lambda: truncated_polynomial(n)),
+            ]
+        if n >= 2:
+            cands += [
+                ("cw", (n - 1,), f"cw({n - 1})", lambda: cw(n - 1)),
+                ("null_algebra", (n - 1,), f"A{n - 1}", lambda: null_algebra(n - 1)),
+            ]
+        orders = {
+            3: ["C3"],
+            4: ["C4"],
+            6: ["C6", "S_3"],
+            8: ["C8", "D8", "Q8"],
+            12: ["C12", "D12", "A4"],
+            24: ["C24", "D24", "S_4"],
+            60: ["C60", "D60", "A5"],
+        }
+        for g in orders.get(n, [f"C{n}"] if 2 <= n <= 64 else []):
+            cands.append(("group_algebra", (), f"C[{g}]", lambda g=g: group_algebra(g)))
+    # rectangular matmul <l,m,n>: shape (l*m, m*n, n*l)
+    if a * b * c:
+        lmn = math.isqrt(a * b * c)
+        if lmn * lmn == a * b * c and lmn % b == 0 and lmn % c == 0 and lmn % a == 0:
+            l_, m_, n_ = lmn // b, lmn // c, lmn // a
+            if l_ * m_ == a and m_ * n_ == b and n_ * l_ == c:
+                cands.append(("matmul", (l_, m_, n_), f"<{l_},{m_},{n_}>", lambda: matmul(l_, m_, n_)))
+    for fam, params, name, build in cands:
+        try:
+            if build() == T:
+                if fam == "group_algebra":
+                    params = (name[2:-1],)  # type: ignore[assignment]
+                return {"family": fam, "params": params, "name": name}
+        except InvalidTensor:
+            continue
+    return None
+
+
 def make(name: str, *params: int) -> Tensor:
     """Build a family member by name, e.g. ``make("CW", 5)`` or ``make("matmul", 2, 2, 2)``."""
     key = {k.lower(): k for k in FAMILIES}.get(name.lower())
@@ -255,12 +368,15 @@ def parse_name(text: str) -> Tensor:
     g = re.fullmatch(r"C\[\s*([A-Za-z_0-9]+)\s*\]", t)
     if g:
         return group_algebra(g.group(1))
-    aliases = {"A": "null_algebra", "tr": "truncated_polynomial", "P": "truncated_polynomial",
-               "<": "matmul", "MM": "matmul"}
-    m = re.fullmatch(r"([A-Za-z_<]+?)\(?\s*([\d,\s]*)\)?>?", t)
+    aliases = {"A": "null_algebra", "tr": "truncated_polynomial", "P": "truncated_polynomial", "<": "matmul", "MM": "matmul"}
+    m = (
+        re.fullmatch(r"([A-Za-z_]+?)\(\s*([\d,\s]*)\)", t)
+        or re.fullmatch(r"([A-Za-z_]+?)(\d[\d,]*)?", t)
+        or re.fullmatch(r"(<)\s*([\d,\s]+)>", t)
+    )
     if not m:
         raise InvalidTensor(f"cannot parse tensor name {text!r}", "try W, CW5, cw(3), matmul(2,2,2), unit(4), A2, tr4")
-    head, args = m.group(1), [int(x) for x in m.group(2).replace(" ", "").split(",") if x]
+    head, args = m.group(1), [int(x) for x in (m.group(2) or "").replace(" ", "").split(",") if x]
     head = aliases.get(head, head)
     return make(head, *args)
 
@@ -269,20 +385,33 @@ def parse_name(text: str) -> Tensor:
 # Normal forms of the 31 concise 3x3x3 strata (paper 2, Section 7; orbits.py).
 _U = ["000 111 222", "012 120 201", "021 210 102"]
 _N = {
-    "N01": "012 021 102 111 120 200", "N02": "012 021 102 110 111 200",
-    "N03": "002 011 020 101 112 200", "N04": "002 011 101 110 220",
-    "N05": "002 020 021 110 201", "N06": "002 011 101 120 210",
-    "N07": "002 011 020 101 210", "N08": "002 020 111 200",
-    "N10": "002 011 020 101 110 200", "N11": "002 020 101 210",
+    "N01": "012 021 102 111 120 200",
+    "N02": "012 021 102 110 111 200",
+    "N03": "002 011 020 101 112 200",
+    "N04": "002 011 101 110 220",
+    "N05": "002 020 021 110 201",
+    "N06": "002 011 101 120 210",
+    "N07": "002 011 020 101 210",
+    "N08": "002 020 111 200",
+    "N10": "002 011 020 101 110 200",
+    "N11": "002 020 101 210",
     "N14": "002 010 021 100 201",
 }
 _M = {
-    "M21": "021 102", "M22": "021", "M31": "012 021 102 120", "M32": "012 021 102",
-    "M34": "012 021", "M35": "012 120", "M37": "012", "M41": "002 020 111 200",
-    "M42": "002 011 020 101 110 200", "M43": "000 111", "M44": "001 010 100", "M45": "000",
+    "M21": "021 102",
+    "M22": "021",
+    "M31": "012 021 102 120",
+    "M32": "012 021 102",
+    "M34": "012 021",
+    "M35": "012 120",
+    "M37": "012",
+    "M41": "002 020 111 200",
+    "M42": "002 011 020 101 110 200",
+    "M43": "000 111",
+    "M44": "001 010 100",
+    "M45": "000",
 }
-_TIGHT = {"S3", "N08", "M37", "N11", "N14", "M34", "N07", "N04", "N06", "M35", "N10", "M32", "N01",
-          "S2", "S4", "M22", "M45"}
+_TIGHT = {"S3", "N08", "M37", "N11", "N14", "M34", "N07", "N04", "N06", "M35", "N10", "M32", "N01", "S2", "S4", "M22", "M45"}
 _MINIMAL = {"S3", "N08", "N10", "N14"}
 
 
@@ -308,6 +437,13 @@ def qutrit_strata() -> list[dict[str, Any]]:
                 sup += _triples(_M.get(base, ""))
             br = 3 if base in _MINIMAL else (5 if suffix == "f" or base[1] == "4" else 4)
             label = {"e": " (repeated cube)", "f": " (distinct cubes)", "": ""}[suffix]
-            out.append(dict(id=base + suffix, name=f"{kind} {base[1:]}{label}", support=sorted(set(sup)),
-                            tight=base in _TIGHT, border_rank=br))
+            out.append(
+                dict(
+                    id=base + suffix,
+                    name=f"{kind} {base[1:]}{label}",
+                    support=sorted(set(sup)),
+                    tight=base in _TIGHT,
+                    border_rank=br,
+                )
+            )
     return out

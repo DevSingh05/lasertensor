@@ -4,8 +4,12 @@ import lasertensor as lt
 
 
 def main() -> None:
-    tensors = [lt.CW(q) for q in range(1, 7)] + [lt.cw(q) for q in range(2, 7)] + \
-              [lt.truncated_polynomial(k) for k in range(3, 7)] + [lt.null_algebra(q) for q in (2, 3, 4, 8)]
+    tensors = (
+        [lt.CW(q) for q in range(1, 7)]
+        + [lt.cw(q) for q in range(2, 7)]
+        + [lt.truncated_polynomial(k) for k in range(3, 7)]
+        + [lt.null_algebra(q) for q in (2, 3, 4, 8)]
+    )
 
     rows = lt.sweep(tensors, method="rates", omega="9/4", workers=4)
     print(f"{'tensor':<12} {'lower':>12} {'upper':>12} {'gap':>10}  lower method")

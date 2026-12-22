@@ -9,7 +9,11 @@ Conventions
   lower bounds ``log2 Q~/omega`` whenever ``omega <= x``, upper bounds ``log2 R~/omega``
   whenever ``omega >= x``; quantum-functional bounds hold for every omega. Each
   :class:`Bound` records its ``validity``; ``RateBounds.interval`` is for omega = x exactly
-  and ``RateBounds.under("omega<=x")`` gives the one-sided version.
+  and ``RateBounds.under("omega<=x")`` gives the one-sided version. ``RateBounds.inconsistent``
+  means the bounds contradict, so omega = x is impossible.
+* Names in results come from the package (``identify``, ``"<name> (custom)"``), never from a
+  tensor's own ``name``; every result carries a ``fingerprint`` of the tensor.
+* Arb precision is set locally (256 bits) and python-flint's global ``ctx.prec`` is restored.
   Pass exact values: ``"9/4"``, ``"2.371339"``.
 * ``r(T)``, the *rate*, is ``sup log2 N / n`` over ``<N,N,N> ≲ T^{(x)n}``: bits of
   square matrix side per copy of T. ``r(<n,n,n>) = log2 n``.
@@ -64,6 +68,7 @@ from .families import (
     W,
     cw,
     group_algebra,
+    identify,
     make,
     matmul,
     null_algebra,
@@ -100,12 +105,52 @@ from .tensor import Tensor, verify_decomposition
 __version__ = "0.1.0"
 
 __all__ = [
-    "CW", "Certificate", "CertificateError", "InvalidTensor", "LaserFamily", "LaserResult",
-    "InconsistentBounds", "InvalidOmega", "LaserTensorError", "LevelDecomposition", "NotLaserReady", "RateBounds", "SearchFailed",
-    "SearchTimeout", "Tensor", "Verification", "W", "catalogue", "cw", "find_level_decompositions",
-    "is_free", "is_tight", "laser_bound", "load_certificates", "lookup", "make", "matmul", "group_algebra", "null_algebra",
-    "omega_upper_bound", "optimise_support_witness", "parse_name", "quantum_upper_bound", "qutrit_strata",
-    "rate_bounds", "sandwich", "save_certificates", "search", "strassen_decomposition", "support_bounds",
-    "support_lower_bound", "sweep", "tight_labels", "truncated_polynomial", "unit", "verify",
+    "CW",
+    "Certificate",
+    "CertificateError",
+    "InvalidTensor",
+    "LaserFamily",
+    "LaserResult",
+    "InconsistentBounds",
+    "InvalidOmega",
+    "LaserTensorError",
+    "LevelDecomposition",
+    "NotLaserReady",
+    "RateBounds",
+    "SearchFailed",
+    "SearchTimeout",
+    "Tensor",
+    "Verification",
+    "W",
+    "catalogue",
+    "cw",
+    "find_level_decompositions",
+    "is_free",
+    "is_tight",
+    "laser_bound",
+    "load_certificates",
+    "lookup",
+    "make",
+    "matmul",
+    "group_algebra",
+    "identify",
+    "null_algebra",
+    "omega_upper_bound",
+    "optimise_support_witness",
+    "parse_name",
+    "quantum_upper_bound",
+    "qutrit_strata",
+    "rate_bounds",
+    "sandwich",
+    "save_certificates",
+    "search",
+    "strassen_decomposition",
+    "support_bounds",
+    "support_lower_bound",
+    "sweep",
+    "tight_labels",
+    "truncated_polynomial",
+    "unit",
+    "verify",
     "verify_decomposition",
 ]

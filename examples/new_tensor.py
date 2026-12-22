@@ -24,13 +24,13 @@ print(T, "flattening ranks", T.flattening_ranks(), "symmetric", T.is_symmetric()
 decs = lt.find_level_decompositions(T)
 print("constant-sum levels found:", [d.levels[0] for d in decs][:3])
 
-res = lt.laser_bound(T, omega="9/4", level=8)         # searches, then verifies exactly
+res = lt.laser_bound(T, omega="9/4", level=8)  # searches, then verifies exactly
 print(res)
 for row in res.table():
     print(f"  power {row['m']}: r >= {row['rate_lower']['lower']}")
 
-bounds = lt.rate_bounds(T)                             # adds support/quantum upper bounds
+bounds = lt.rate_bounds(T)  # adds support/quantum upper bounds
 print(bounds, "| upper via", bounds.upper.method)
 
-path = res.save("stretched_cw.json")                   # the certificate, re-checkable by anyone
+path = res.save("stretched_cw.json")  # the certificate, re-checkable by anyone
 print("certificate:", path, "re-verified:", lt.verify(lt.Certificate.load(path)).ok)

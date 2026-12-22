@@ -172,8 +172,9 @@ def solve_node(S: list[Triple], values: list[float], target: Triple | None, mode
             v = (1 - t) * v0 + t * vn
             z = _lm(lambda zz, v=v: equations(zz, v), z)
             if np.max(np.abs(equations(z, v))) > 1e-8 or np.max(np.abs(z)) > 100:
-                raise SearchFailed(f"continuation stalled at node {target} (t={t:.2f})",
-                                   "use a uniform witness for this node or try mode='B'")
+                raise SearchFailed(
+                    f"continuation stalled at node {target} (t={t:.2f})", "use a uniform witness for this node or try mode='B'"
+                )
     theta, p, q, res = equations(z, vn, True)
     err = float(np.max(np.abs(res))) if len(res) else 0.0
     if err > 1e-9:
@@ -192,9 +193,16 @@ def uniform_node(S: list[Triple]) -> Node:
     return Node(labels, [Fraction(1)] * len(labels), list(S), [Fraction(1, n)] * n)
 
 
-def search(family: LaserFamily, rho: object, level: int, mode: str = "full", *,
-           time_budget: float | None = None, progress: Progress | None = None,
-           fallback_uniform: bool = True) -> Certificate:
+def search(
+    family: LaserFamily,
+    rho: object,
+    level: int,
+    mode: str = "full",
+    *,
+    time_budget: float | None = None,
+    progress: Progress | None = None,
+    fallback_uniform: bool = True,
+) -> Certificate:
     """Search witnesses for powers 1, 2, 4, ..., ``level``. Result is UNVERIFIED.
 
     ``time_budget`` (seconds) raises :class:`SearchTimeout` when exceeded;
@@ -216,8 +224,7 @@ def search(family: LaserFamily, rho: object, level: int, mode: str = "full", *,
             if t != tuple(sorted(t)):
                 continue
             if time_budget is not None and time.monotonic() - t0 > time_budget:
-                raise SearchTimeout(f"time budget {time_budget}s exceeded at power {m}",
-                                    "raise time_budget or lower the level")
+                raise SearchTimeout(f"time budget {time_budget}s exceeded at power {m}", "raise time_budget or lower the level")
             v = family.leaf_float(m, t, tau)
             if v is None:
                 sub = family.splits(m, t)
@@ -242,21 +249,36 @@ def search(family: LaserFamily, rho: object, level: int, mode: str = "full", *,
             total = _uniform_value(S, [curr[s] for s in S])
             fallbacks.append(node_key(m, None))
         if progress:
-            progress({"power": m, "log2_value_float": total, "rate_float": total / (m * float(rho_f)),
-                      "elapsed_s": round(time.monotonic() - t0, 3)})
+            progress(
+                {
+                    "power": m,
+                    "log2_value_float": total,
+                    "rate_float": total / (m * float(rho_f)),
+                    "elapsed_s": round(time.monotonic() - t0, 3),
+                }
+            )
         prev = curr
     meta = {"produced_by": "lasertensor.search", "status": "unverified", "uniform_fallback_nodes": fallbacks}
     return certificate_for(family, rho_f, levels, nodes, mode, meta)
 
 
-def certificate_for(family: LaserFamily, rho: Fraction, levels: list[int], nodes: dict, mode: str,
-                    meta: dict) -> Certificate:
+def certificate_for(family: LaserFamily, rho: Fraction, levels: list[int], nodes: dict, mode: str, meta: dict) -> Certificate:
     """Wrap witnesses in a Certificate, embedding the tensor and rank data of custom families."""
     if family.tensor is None:
         return Certificate(family, rho, levels, nodes, mode, meta)
     assumed = family.rank_upper if family.rank_status == "assumed" else None
-    return Certificate(family, rho, levels, nodes, mode, meta, family.tensor.to_json(),
-                       list(family.tensor_levels or []), family.rank_decomposition, assumed)
+    return Certificate(
+        family,
+        rho,
+        levels,
+        nodes,
+        mode,
+        meta,
+        family.tensor.to_json(),
+        list(family.tensor_levels or []),
+        family.rank_decomposition,
+        assumed,
+    )
 
 
 def _uniform_value(S: list[Triple], vals: list[float]) -> float:

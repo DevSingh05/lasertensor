@@ -78,8 +78,9 @@ class Tensor:
 
     # ---------------------------------------------------------------- builders
     @classmethod
-    def from_support(cls, support: Iterable[Sequence[int]], shape: Sequence[int] | None = None,
-                     name: str | None = None) -> Tensor:
+    def from_support(
+        cls, support: Iterable[Sequence[int]], shape: Sequence[int] | None = None, name: str | None = None
+    ) -> Tensor:
         """Tensor with coefficient 1 on every listed index triple."""
         sup = [tuple(s) for s in support]
         if len(set(sup)) != len(sup):
@@ -112,8 +113,7 @@ class Tensor:
             ent: dict[Index, object] = {}
             for row in obj["entries"]:
                 if len(row) != 4:
-                    raise InvalidTensor(f"entry {row!r} is not [i, j, k, coefficient]",
-                                        "write entries as [i, j, k, \"p/q\"]")
+                    raise InvalidTensor(f"entry {row!r} is not [i, j, k, coefficient]", 'write entries as [i, j, k, "p/q"]')
                 ent[(row[0], row[1], row[2])] = row[3]
             return cls(ent, shape, obj.get("name"))
         if "support" in obj:
@@ -137,9 +137,11 @@ class Tensor:
         """
         import hashlib
 
-        canon = json.dumps({"shape": list(self._shape),
-                            "entries": sorted([*k, frac_str(v)] for k, v in self._entries.items())},
-                           separators=(",", ":"), sort_keys=True)
+        canon = json.dumps(
+            {"shape": list(self._shape), "entries": sorted([*k, frac_str(v)] for k, v in self._entries.items())},
+            separators=(",", ":"),
+            sort_keys=True,
+        )
         h = hashlib.sha256(canon.encode()).hexdigest()
         return {"shape": list(self._shape), "nnz": self.nnz, "sha256": h[:16]}
 
@@ -205,10 +207,12 @@ class Tensor:
 
     def power(self, n: int) -> Tensor:
         """n-th tensor power (n >= 1). Size grows as nnz**n."""
-        if n < 1:
-            raise InvalidTensor("power must be >= 1", "use n = 1, 2, 3, ...")
-        out = self
-        for _ in range(n - 1):
+        if isinstance(n, bool) or not isinstance(n, int) or n < 1:
+            raise InvalidTensor("power must be an integer >= 1", "use n = 1, 2, 3, ...")
+        if n == 1:
+            return Tensor(dict(self._entries), self._shape, self.name)  # a copy; never rename the input
+        out = self.kron(self)
+        for _ in range(n - 2):
             out = out.kron(self)
         out.name = f"({self.name})^{n}" if self.name else None
         return out
@@ -264,16 +268,15 @@ class Tensor:
         """Invariant under all six permutations of the legs (in this basis)."""
         return self.is_cyclically_symmetric() and self == self.permute((1, 0, 2))
 
-    def restrict(self, A: Sequence[Sequence[object]], B: Sequence[Sequence[object]],
-                 C: Sequence[Sequence[object]]) -> Tensor:
+    def restrict(self, A: Sequence[Sequence[object]], B: Sequence[Sequence[object]], C: Sequence[Sequence[object]]) -> Tensor:
         """``(A (x) B (x) C) T`` for rational matrices; A has shape (a', a)."""
         mats = [[[_coef(x) for x in row] for row in M] for M in (A, B, C)]
         for t, M in enumerate(mats):
             if any(len(row) != self._shape[t] for row in M):
-                raise InvalidTensor(f"matrix {t} must have {self._shape[t]} columns",
-                                    "matrices act on the left: shape (new_dim, old_dim)")
-        cols = [[{r: M[r][c] for r in range(len(M)) if M[r][c]} for c in range(self._shape[t])]
-                for t, M in enumerate(mats)]
+                raise InvalidTensor(
+                    f"matrix {t} must have {self._shape[t]} columns", "matrices act on the left: shape (new_dim, old_dim)"
+                )
+        cols = [[{r: M[r][c] for r in range(len(M)) if M[r][c]} for c in range(self._shape[t])] for t, M in enumerate(mats)]
         ent: dict[Index, Fraction] = {}
         for (i, j, k), v in self._entries.items():
             for x, ax in cols[0][i].items():
@@ -291,8 +294,9 @@ class Tensor:
     def subtensor(self, keep: Sequence[Sequence[int]]) -> Tensor:
         """Restrict to basis subsets and reindex them 0, 1, ... in the given order."""
         maps = [{x: n for n, x in enumerate(k)} for k in keep]
-        ent = {tuple(maps[t][k[t]] for t in range(3)): v for k, v in self._entries.items()
-               if all(k[t] in maps[t] for t in range(3))}
+        ent = {
+            tuple(maps[t][k[t]] for t in range(3)): v for k, v in self._entries.items() if all(k[t] in maps[t] for t in range(3))
+        }
         return Tensor(ent, tuple(len(k) for k in keep))  # type: ignore[arg-type]
 
     # ----------------------------------------------------------- invariants

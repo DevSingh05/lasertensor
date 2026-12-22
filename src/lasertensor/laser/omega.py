@@ -6,14 +6,23 @@ import math
 from fractions import Fraction
 from typing import Any
 
-from .._numbers import frac_str
+from .._numbers import frac_str, precise
 from ..errors import NotLaserReady, SearchFailed
 from .api import LaserResult, laser_bound, resolve_family
 from .search import search
 
 
-def omega_upper_bound(tensor: Any, level: int, *, digits: int = 7, mode: str = "full",
-                      lo: float = 2.0, hi: float | None = None, time_budget: float | None = None) -> LaserResult:
+@precise
+def omega_upper_bound(
+    tensor: Any,
+    level: int,
+    *,
+    digits: int = 7,
+    mode: str = "full",
+    lo: float = 2.0,
+    hi: float | None = None,
+    time_budget: float | None = None,
+) -> LaserResult:
     """Smallest ``rho`` (rounded up at ``digits`` decimals) with a verified proof of ``omega < rho``.
 
     Needs an asymptotic-rank upper bound (``family.rank_upper``), e.g. ``CW(q)`` (q + 2).
@@ -22,8 +31,10 @@ def omega_upper_bound(tensor: Any, level: int, *, digits: int = 7, mode: str = "
     """
     fam = resolve_family(tensor)
     if fam.rank_upper is None:
-        raise NotLaserReady(f"{fam.name} has no known asymptotic-rank bound",
-                            "pass rank_upper=... to resolve_family / laser_bound (e.g. a border rank)")
+        raise NotLaserReady(
+            f"{fam.name} has no known asymptotic-rank bound",
+            "pass rank_upper=... to resolve_family / laser_bound (e.g. a border rank)",
+        )
     target = level * math.log2(fam.rank_upper)
 
     def gap(rho: float) -> float:
@@ -39,7 +50,7 @@ def omega_upper_bound(tensor: Any, level: int, *, digits: int = 7, mode: str = "
         except SearchFailed:
             return -math.inf
 
-    for h in ([hi] if hi is not None else [2.4, 2.6, 3.0]):
+    for h in [hi] if hi is not None else [2.4, 2.6, 3.0]:
         if safe_gap(h) > 0:
             hi = h
             break

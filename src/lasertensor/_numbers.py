@@ -9,16 +9,66 @@ is rigorous.
 
 from __future__ import annotations
 
+import functools
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from fractions import Fraction
-from typing import Union
+from typing import Any, TypeVar, Union
 
 from flint import arb, ctx
 
-ctx.prec = 256
+PREC = 256
+"""Working precision (bits) of every Arb computation in the package."""
 
 RationalLike = Union[int, str, Fraction]
+F = TypeVar("F", bound=Callable[..., Any])
 
-LN2 = arb(2).log()
+
+@contextmanager
+def precision(bits: int = PREC) -> Iterator[None]:
+    """Run a block at ``max(bits, current)`` bits of Arb precision, then restore the caller's.
+
+    The package never changes python-flint's global precision for you: every function that
+    does ball arithmetic runs inside this context.
+    """
+    old = ctx.prec
+    ctx.prec = max(old, bits)
+    try:
+        yield
+    finally:
+        ctx.prec = old
+
+
+def precise(fn: F) -> F:
+    """Decorator: run ``fn`` inside :func:`precision`."""
+
+    @functools.wraps(fn)
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        with precision():
+            return fn(*args, **kwargs)
+
+    return wrapper  # type: ignore[return-value]
+
+
+with precision():
+    LN2 = arb(2).log()
+
+
+def check_omega(omega: object, what: str = "omega") -> Fraction:
+    """``omega`` (or rho) as an exact Fraction; raises InvalidOmega unless 2 <= value <= 3."""
+    from .errors import InvalidOmega
+
+    try:
+        w = to_fraction(omega)
+    except (TypeError, ValueError) as e:
+        raise InvalidOmega(
+            f"{what} {omega!r} is not an exact rational: {e}", "pass a string such as '9/4' or '2.371339', or a Fraction"
+        ) from e
+    if not 2 <= w <= 3:
+        raise InvalidOmega(
+            f"{what} = {frac_str(w)} is outside [2, 3]", "the exponent satisfies 2 <= omega <= 3; e.g. omega='9/4' or '2.371339'"
+        )
+    return w
 
 
 def to_fraction(x: object) -> Fraction:
@@ -38,18 +88,18 @@ def to_fraction(x: object) -> Fraction:
         except (ValueError, ZeroDivisionError) as e:
             raise ValueError(f"cannot parse {x!r} as an exact rational; try '9/4' or '2.371339'") from e
     if isinstance(x, float):
-        raise TypeError(
-            f"float {x!r} is not exact; pass a string such as '{x!r}' or a Fraction so the value is not rounded"
-        )
+        raise TypeError(f"float {x!r} is not exact; pass a string such as '{x!r}' or a Fraction so the value is not rounded")
     raise TypeError(f"cannot use {type(x).__name__} as an exact rational")
 
 
+@precise
 def ball(q: RationalLike) -> arb:
     """Arb ball containing the rational ``q`` (exact when q is dyadic)."""
     f = to_fraction(q)
     return arb(f.numerator) / f.denominator
 
 
+@precise
 def log2(x: object) -> arb:
     """log base 2 of a positive rational or ball, as a ball (exact for powers of two)."""
     if not isinstance(x, arb):
@@ -61,6 +111,7 @@ def log2(x: object) -> arb:
     return x.log() / LN2
 
 
+@precise
 def entropy(p: list[Fraction]) -> arb:
     """Shannon entropy in bits of an exact probability vector."""
     out = arb(0)
@@ -71,7 +122,9 @@ def entropy(p: list[Fraction]) -> arb:
     return out
 
 
+@precise
 def binary_entropy(p: RationalLike) -> arb:
+    """Binary entropy h(p) in bits."""
     f = to_fraction(p)
     return entropy([f, 1 - f])
 
@@ -82,12 +135,14 @@ def _fixed(n: int, d: int) -> str:
     return f"{sign}{n // 10**d}.{n % 10**d:0{d}d}"
 
 
+@precise
 def floor_dec(x: arb, digits: int = 15) -> str:
     """Decimal string <= every point of the ball ``x``."""
     n = int((x * 10**digits).lower().floor().unique_fmpz())
     return _fixed(n, digits)
 
 
+@precise
 def ceil_dec(x: arb, digits: int = 15) -> str:
     """Decimal string >= every point of the ball ``x``."""
     n = -int((-(x * 10**digits)).lower().floor().unique_fmpz())
@@ -95,9 +150,11 @@ def ceil_dec(x: arb, digits: int = 15) -> str:
 
 
 def frac_str(f: Fraction) -> str:
+    """``"p/q"`` (or ``"p"`` for integers)."""
     return str(f.numerator) if f.denominator == 1 else f"{f.numerator}/{f.denominator}"
 
 
+@precise
 def enclosure(x: arb, digits: int = 15) -> dict[str, object]:
     """JSON-ready rigorous enclosure of a real number.
 

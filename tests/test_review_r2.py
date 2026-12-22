@@ -36,8 +36,16 @@ def big_custom():
     return res
 
 
-SPOOFS_NON_ASCII = ["CW(5)\u00a0", "CW(5)\u200b", "\u0421W(5)", "C\u0412(5)", "CW(\uff15)", "CW(5)\u00a0(custom)",
-                    "CW(5) \u200b(custom)", "\u0421W(5) (custom)"]
+SPOOFS_NON_ASCII = [
+    "CW(5)\u00a0",
+    "CW(5)\u200b",
+    "\u0421W(5)",
+    "C\u0412(5)",
+    "CW(\uff15)",
+    "CW(5)\u00a0(custom)",
+    "CW(5) \u200b(custom)",
+    "\u0421W(5) (custom)",
+]
 
 
 @pytest.mark.parametrize("name", SPOOFS_NON_ASCII)
@@ -51,9 +59,9 @@ def test_non_ascii_names_rejected(big_custom, name):
 @pytest.mark.parametrize("name", ["CW(5)", "CW_5", "Cw(5)", "cw(5)", "CW5", "W"])
 def test_ascii_lookalike_names_are_always_marked_custom(big_custom, name):
     d = big_custom.certificate.to_json()
-    d["family"]["name"] = name                       # without the suffix: rejected
+    d["family"]["name"] = name  # without the suffix: rejected
     assert not _check(d).ok
-    d["family"]["name"] = name + " (custom)"         # with it: accepted, and labelled custom
+    d["family"]["name"] = name + " (custom)"  # with it: accepted, and labelled custom
     v = _check(d)
     assert v.ok and v.family.name == name + " (custom)"
     assert v.to_json()["family"] == name + " (custom)"
@@ -89,7 +97,7 @@ def test_embedded_builtin_tensor_named_truthfully():
 
 def test_fingerprint_in_results_and_cli(big_custom, tmp_path, capsys):
     fp = big_custom.tensor_fingerprint
-    assert fp == _reversed(lt.CW(50), "other name").fingerprint()      # name-independent
+    assert fp == _reversed(lt.CW(50), "other name").fingerprint()  # name-independent
     assert big_custom.to_json()["tensor"] == fp
     w = lt.laser_bound(lt.W(), omega="9/4", level=16)
     assert w.tensor_fingerprint == lt.W().fingerprint()
@@ -113,11 +121,11 @@ def test_from_decomposition_on_builtin_tensor_gives_builtin():
     fam = lt.LevelDecomposition.symmetric(lt.CW(4), [0, 1, 1, 1, 1, 2]).laser_family("whatever")
     assert fam.name == "CW(4)" and fam.rank_status == "proved" and fam.tensor is None
     with pytest.raises(lt.NotLaserReady, match="already proved"):
-        lt.LevelDecomposition.symmetric(lt.CW(4), [0, 1, 1, 1, 1, 2]).laser_family("x", rank_upper=3)
+        lt.LevelDecomposition.symmetric(lt.CW(4), [0, 1, 1, 1, 1, 2]).laser_family("x", rank_upper=7)
 
 
 def test_custom_names_are_cleaned_or_rejected():
-    T = _reversed(lt.CW(2), "a\u2297b")                    # tensor-product sign becomes (x)
+    T = _reversed(lt.CW(2), "a\u2297b")  # tensor-product sign becomes (x)
     assert lt.laser_bound(T, omega="9/4", level=2).family.name == "a(x)b (custom)"
     T.name = "evil\u200bname"
     with pytest.raises(lt.NotLaserReady, match="ASCII"):
@@ -125,8 +133,16 @@ def test_custom_names_are_cleaned_or_rejected():
 
 
 # ------------------------------------------------------------------ levels
-@pytest.mark.parametrize("levels", [[0, -1, -1, -1, -1, -1, -2], [1, 2, 2, 2, 2, 2, 3], [0, 1, 1, 1, 1, 1, "2"],
-                                    [0, 1, 1, 1, 1, 1, 2.0], [0, 1, 1, 1, 1, 1, True]])
+@pytest.mark.parametrize(
+    "levels",
+    [
+        [0, -1, -1, -1, -1, -1, -2],
+        [1, 2, 2, 2, 2, 2, 3],
+        [0, 1, 1, 1, 1, 1, "2"],
+        [0, 1, 1, 1, 1, 1, 2.0],
+        [0, 1, 1, 1, 1, 1, True],
+    ],
+)
 def test_bad_levels_raise_clean_errors(levels):
     T = _reversed(lt.CW(5), "r5")
     with pytest.raises(lt.NotLaserReady):
@@ -141,13 +157,16 @@ def test_verify_never_raises_on_bad_levels(levels):
     assert not _check(d).ok
 
 
-@pytest.mark.parametrize("mutate", [
-    lambda d: d.__setitem__("tensor", "not a tensor"),
-    lambda d: d.__setitem__("tensor", {"format": "lasertensor.tensor/1", "shape": [2, 2], "entries": [[0, 0, 0, "1"]]}),
-    lambda d: d.__setitem__("rank_decomposition", "x"),
-    lambda d: d.__setitem__("rank_decomposition", [[[1], [2]]]),
-    lambda d: d["nodes"].__setitem__("2:top", {"labels": 1, "factors": 2, "support": 3, "probabilities": 4}),
-])
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda d: d.__setitem__("tensor", "not a tensor"),
+        lambda d: d.__setitem__("tensor", {"format": "lasertensor.tensor/1", "shape": [2, 2], "entries": [[0, 0, 0, "1"]]}),
+        lambda d: d.__setitem__("rank_decomposition", "x"),
+        lambda d: d.__setitem__("rank_decomposition", [[[1], [2]]]),
+        lambda d: d["nodes"].__setitem__("2:top", {"labels": 1, "factors": 2, "support": 3, "probabilities": 4}),
+    ],
+)
 def test_verify_never_raises_on_garbage(mutate):
     res = lt.laser_bound(_reversed(lt.CW(5), "r5"), omega="9/4", level=2)
     d = res.certificate.to_json()
@@ -156,14 +175,14 @@ def test_verify_never_raises_on_garbage(mutate):
 
 
 # ------------------------------------------------------------- rate bounds
-def test_rate_bounds_inconsistent_omega_raises():
-    with pytest.raises(lt.InconsistentBounds, match="omega != 3"):
-        lt.rate_bounds(lt.W(), "3")
+def test_rate_bounds_inconsistent_omega_raises_when_strict():
+    with pytest.raises(lt.InconsistentBounds, match="omega = 3 is impossible"):
+        lt.rate_bounds(lt.W(), "3", strict=True)
 
 
 def test_rate_bounds_directions_for_W():
     b = lt.rate_bounds(lt.W(), "2.371339")
-    lo, hi = b.interval                               # if omega = 2.371339 exactly
+    lo, hi = b.interval  # if omega = 2.371339 exactly
     assert lo == pytest.approx(0.414293282739670) and hi == pytest.approx(1 / 2.371339)
     # if only omega <= 2.371339 is known, 1/omega is no longer an upper bound
     lo2, hi2 = b.interval_under("omega<=x")
@@ -184,9 +203,12 @@ def test_rate_bounds_directions_for_W():
 @pytest.mark.parametrize("bad", ["1", "3/2", "7/2", "4"])
 def test_omega_outside_2_3_rejected(bad):
     S = lt.matmul(2).support
-    for call in (lambda: lt.rate_bounds(lt.W(), bad), lambda: rates.sandwich(1, 2, bad),
-                 lambda: rates.support_lower_bound(S, [1] * len(S), bad),
-                 lambda: rates.group_algebra_rate([1, 1, 2], bad)):
+    for call in (
+        lambda: lt.rate_bounds(lt.W(), bad),
+        lambda: rates.sandwich(1, 2, bad),
+        lambda: rates.support_lower_bound(S, [1] * len(S), bad),
+        lambda: rates.group_algebra_rate([1, 1, 2], bad),
+    ):
         with pytest.raises(lt.InvalidOmega):
             call()
 

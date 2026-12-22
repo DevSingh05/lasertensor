@@ -18,14 +18,13 @@ from lasertensor.rates import quantum_upper_bound
 
 
 def _cw5_bundled():
-    return next(c for c in certificates()
-                if c.family.name == "CW(5)" and c.rho == Fraction("2.3728642") and c.mode == "full")
+    return next(c for c in certificates() if c.family.name == "CW(5)" and c.rho == Fraction("2.3728642") and c.mode == "full")
 
 
 def _check(d):
     try:
         c = Certificate.from_json(d)
-    except lt.CertificateError as e:     # rejected while loading
+    except lt.CertificateError as e:  # rejected while loading
         return _Fail(e)
     return verify(c)
 
@@ -76,16 +75,19 @@ def test_lower_rho_keeps_rate_but_drops_omega_claim(cw5):
     assert v.ok and v.omega_upper_bound is None
 
 
-@pytest.mark.parametrize("field,value", [
-    ("rank_upper", 6),                      # review case 6
-    ("rank_upper", 1),
-    ("rank_upper", None),
-    ("edges", [1, 50, 1]),                  # review case 7
-    ("D", 3),
-    ("base_support", [[0, 1, 1], [1, 0, 1], [1, 1, 0]]),
-    ("unit_blocks", [[[1, 1, 1], 10**6]]),
-    ("name", "my tensor"),                  # not built in and no tensor embedded
-])
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("rank_upper", 6),  # review case 6
+        ("rank_upper", 1),
+        ("rank_upper", None),
+        ("edges", [1, 50, 1]),  # review case 7
+        ("D", 3),
+        ("base_support", [[0, 1, 1], [1, 0, 1], [1, 1, 0]]),
+        ("unit_blocks", [[[1, 1, 1], 10**6]]),
+        ("name", "my tensor"),  # not built in and no tensor embedded
+    ],
+)
 def test_family_tampering_rejected(cw5, field, value):
     t = copy.deepcopy(cw5)
     t["family"][field] = value
@@ -183,12 +185,14 @@ def test_custom_certificate_embeds_tensor_and_roundtrips(tmp_path):
 def test_custom_certificate_tampering_rejected():
     res = lt.laser_bound(_reversed_cw(), omega="9/4", level=4)
     d = res.certificate.to_json()
-    for mutate in (lambda t: t["family"].__setitem__("edges", [1, 50, 1]),
-                   lambda t: t["family"].__setitem__("rank_upper", 5),
-                   lambda t: t.pop("tensor"),
-                   lambda t: t.__setitem__("tensor_levels", [0, 1, 1, 1, 1]),
-                   lambda t: t["tensor"]["entries"].pop(),
-                   lambda t: t["family"].__setitem__("name", "CW(3)")):
+    for mutate in (
+        lambda t: t["family"].__setitem__("edges", [1, 50, 1]),
+        lambda t: t["family"].__setitem__("rank_upper", 5),
+        lambda t: t.pop("tensor"),
+        lambda t: t.__setitem__("tensor_levels", [0, 1, 1, 1, 1]),
+        lambda t: t["tensor"]["entries"].pop(),
+        lambda t: t["family"].__setitem__("name", "CW(3)"),
+    ):
         t = copy.deepcopy(d)
         mutate(t)
         assert not _check(t).ok
@@ -211,7 +215,7 @@ def test_rank_decomposition_proves_rank():
     T = _reversed_cw()
     n = T.shape[0]
     e = [[1 if i == j else 0 for j in range(n)] for i in range(n)]
-    terms = [(e[i], e[j], e[k]) for (i, j, k) in T.support]       # rank <= nnz, checked exactly
+    terms = [(e[i], e[j], e[k]) for (i, j, k) in T.support]  # rank <= nnz, checked exactly
     res = lt.laser_bound(T, omega="9/4", level=2, rank_decomposition=terms)
     assert res.verified and res.family.rank_status == "proved" and res.family.rank_upper == len(terms)
     v = verify(Certificate.from_json(res.certificate.to_json()))
@@ -238,7 +242,7 @@ def test_quantum_marginals_are_normalised():
     T = lt.matmul(2, 2, 2)
     ones = [{x: 1 for x in range(4)} for _ in range(3)]
     b = quantum_upper_bound(T.support, [1, 1, 1], ones)
-    assert abs(float(b.mid()) - 1) < 1e-30 and float(b.rad()) < 1e-30     # r(<2,2,2>) = 1
+    assert abs(float(b.mid()) - 1) < 1e-30 and float(b.rad()) < 1e-30  # r(<2,2,2>) = 1
     with pytest.raises(lt.InvalidTensor):
         quantum_upper_bound(T.support, [1, -1, 1], ones)
 

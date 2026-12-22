@@ -35,7 +35,7 @@ from typing import Any
 
 from flint import arb
 
-from .._numbers import LN2, ball, enclosure, log2
+from .._numbers import LN2, ball, enclosure, log2, precise
 from ..errors import CertificateError, LaserTensorError
 from .certificate import Certificate, Node, node_key
 from .family import LaserFamily, clean_name, match_builtin
@@ -61,27 +61,42 @@ def trusted_family(cert: Certificate) -> LaserFamily:
     try:
         clean_name(f.name, strict=True)
     except LaserTensorError as e:
-        raise CertificateError(f"family name {ascii(f.name)} is not plain printable ASCII",
-                               "names may not contain lookalike or invisible characters") from e
+        raise CertificateError(
+            f"family name {ascii(f.name)} is not plain printable ASCII", "names may not contain lookalike or invisible characters"
+        ) from e
     if cert.tensor is None:
-        _require(cert.tensor_levels is None, "certificate has 'tensor_levels' but no 'tensor'",
-                 "give both (custom family) or neither (built-in family)")
+        _require(
+            cert.tensor_levels is None,
+            "certificate has 'tensor_levels' but no 'tensor'",
+            "give both (custom family) or neither (built-in family)",
+        )
         try:
             built = LaserFamily.by_name(f.name)
         except LaserTensorError as e:
-            raise CertificateError(f"family {f.name!r} is not built in and the certificate embeds no tensor",
-                                   "custom-family certificates must carry 'tensor' and 'tensor_levels' "
-                                   "(laser_bound and search write them)") from e
-        _require(built.name == f.name, f"family name {f.name!r} is not the canonical {built.name!r}",
-                 "built-in families are named W, CW(q), cw(q), C[x]/x^k")
-        _require(cert.rank_decomposition is None and cert.assumed_rank_upper is None,
-                 f"{f.name} is built in; the certificate must not carry its own rank data",
-                 "remove 'rank_decomposition' / 'assumed_rank_upper'")
-        _require(built.same_structure(f), f"family data in the file does not match built-in {built.name}",
-                 "D, edges, base_support, unit_blocks are fixed by the name; the file was altered")
-        _require(f.rank_upper == built.rank_upper,
-                 f"rank_upper {f.rank_upper} in the file differs from the proved bound {built.rank_upper} for {built.name}",
-                 "rank_upper is not read from certificates; the file was altered")
+            raise CertificateError(
+                f"family {f.name!r} is not built in and the certificate embeds no tensor",
+                "custom-family certificates must carry 'tensor' and 'tensor_levels' (laser_bound and search write them)",
+            ) from e
+        _require(
+            built.name == f.name,
+            f"family name {f.name!r} is not the canonical {built.name!r}",
+            "built-in families are named W, CW(q), cw(q), C[x]/x^k",
+        )
+        _require(
+            cert.rank_decomposition is None and cert.assumed_rank_upper is None,
+            f"{f.name} is built in; the certificate must not carry its own rank data",
+            "remove 'rank_decomposition' / 'assumed_rank_upper'",
+        )
+        _require(
+            built.same_structure(f),
+            f"family data in the file does not match built-in {built.name}",
+            "D, edges, base_support, unit_blocks are fixed by the name; the file was altered",
+        )
+        _require(
+            f.rank_upper == built.rank_upper,
+            f"rank_upper {f.rank_upper} in the file differs from the proved bound {built.rank_upper} for {built.name}",
+            "rank_upper is not read from certificates; the file was altered",
+        )
         return built
     from ..decomposition import LevelDecomposition
     from ..tensor import Tensor
@@ -89,31 +104,44 @@ def trusted_family(cert: Certificate) -> LaserFamily:
     try:
         T = Tensor.from_json(cert.tensor)
         lv = cert.tensor_levels
-        _require(isinstance(lv, list) and all(isinstance(x, int) and not isinstance(x, bool) for x in lv),
-                 "'tensor_levels' must be a list of integers", "one level per basis vector, e.g. [0, 1, 1, 2]")
+        _require(
+            isinstance(lv, list) and all(isinstance(x, int) and not isinstance(x, bool) for x in lv),
+            "'tensor_levels' must be a list of integers",
+            "one level per basis vector, e.g. [0, 1, 1, 2]",
+        )
         dec = LevelDecomposition.symmetric(T, lv)  # type: ignore[arg-type]
-        custom = LaserFamily.from_decomposition(dec, name=f.name, rank_upper=cert.assumed_rank_upper,
-                                                rank_decomposition=cert.rank_decomposition)
+        custom = LaserFamily.from_decomposition(
+            dec, name=f.name, rank_upper=cert.assumed_rank_upper, rank_decomposition=cert.rank_decomposition
+        )
     except CertificateError:
         raise
     except LaserTensorError as e:
         raise CertificateError(f"embedded tensor does not give a valid family: {e.message}", e.hint) from e
     known = match_builtin(T)
     if known is not None and known.same_structure(custom):
-        _require(cert.rank_decomposition is None and cert.assumed_rank_upper is None,
-                 f"the embedded tensor is the built-in {known.name}; the certificate must not carry rank data",
-                 "remove 'rank_decomposition' / 'assumed_rank_upper'")
+        _require(
+            cert.rank_decomposition is None and cert.assumed_rank_upper is None,
+            f"the embedded tensor is the built-in {known.name}; the certificate must not carry rank data",
+            "remove 'rank_decomposition' / 'assumed_rank_upper'",
+        )
         built = replace(known, tensor=T, tensor_levels=custom.tensor_levels)
     else:
         built = custom
-    _require(built.name == f.name, f"family name {f.name!r} does not match {built.name!r}",
-             "the verifier names families itself: built-in tensors by their canonical name, others as "
-             "'<name> (custom)'")
-    _require(built.same_structure(f), "family data in the file does not match the embedded tensor",
-             "D, edges, base_support, unit_blocks are derived from 'tensor' and 'tensor_levels'")
-    _require(f.rank_upper == built.rank_upper,
-             f"rank_upper {f.rank_upper} in the file is not backed by the certificate",
-             "give 'rank_decomposition' (checked exactly) or 'assumed_rank_upper' (conditional)")
+    _require(
+        built.name == f.name,
+        f"family name {f.name!r} does not match {built.name!r}",
+        "the verifier names families itself: built-in tensors by their canonical name, others as '<name> (custom)'",
+    )
+    _require(
+        built.same_structure(f),
+        "family data in the file does not match the embedded tensor",
+        "D, edges, base_support, unit_blocks are derived from 'tensor' and 'tensor_levels'",
+    )
+    _require(
+        f.rank_upper == built.rank_upper,
+        f"rank_upper {f.rank_upper} in the file is not backed by the certificate",
+        "give 'rank_decomposition' (checked exactly) or 'assumed_rank_upper' (conditional)",
+    )
     return built
 
 
@@ -124,8 +152,11 @@ def family_tensor(fam: LaserFamily) -> Any:
 
 def check_witness(node: Node, S: list[Triple], mode: str, where: str) -> tuple[list[Fraction], list[Fraction], dict]:
     """Exact checks on one node; returns (P, Q, marginals). Raises CertificateError."""
-    _require(list(map(tuple, node.support)) == S, f"{where}: support mismatch",
-             "node support must equal the family's sub-blocks in sorted order")
+    _require(
+        list(map(tuple, node.support)) == S,
+        f"{where}: support mismatch",
+        "node support must equal the family's sub-blocks in sorted order",
+    )
     labels = sorted({(i, x) for s in S for i, x in enumerate(s)})
     _require([tuple(x) for x in node.labels] == labels, f"{where}: label mismatch")
     _require(len(node.factors) == len(labels), f"{where}: wrong number of factors")
@@ -142,11 +173,15 @@ def check_witness(node: Node, S: list[Triple], mode: str, where: str) -> tuple[l
     for i, x in labels:
         J = [j for j, s in enumerate(S) if s[i] == x]
         M[i, x] = sum((P[j] for j in J), Fraction(0))
-        _require(M[i, x] == sum((Q[j] for j in J), Fraction(0)), f"{where}: marginals of P and Q differ",
-                 "P must have exactly the marginals of the product-form Q")
+        _require(
+            M[i, x] == sum((Q[j] for j in J), Fraction(0)),
+            f"{where}: marginals of P and Q differ",
+            "P must have exactly the marginals of the product-form Q",
+        )
     return P, Q, M
 
 
+@precise
 def score(node: Node, S: list[Triple], values: list[arb], mode: str, where: str) -> tuple[arb, arb, dict[str, Any]]:
     """Laser lower bound (bits) at one node, the penalty D(P||Q) (bits), and diagnostics."""
     P, Q, M = check_witness(node, S, mode, where)
@@ -168,10 +203,10 @@ class LevelResult:
     """Certified bounds at one power ``m`` of the tensor."""
 
     m: int
-    log2_value: arb                 # ball for the lower bound on log2 V_tau(T^{(x)m})
+    log2_value: arb  # ball for the lower bound on log2 V_tau(T^{(x)m})
     penalty: arb
-    rate: arb                       # log2_value / (m * rho)
-    margin: arb | None              # 2^{log2_value} - rank_upper^m
+    rate: arb  # log2_value / (m * rho)
+    margin: arb | None  # 2^{log2_value} - rank_upper^m
     rank_status: str | None = None  # "proved" or "assumed"
 
     @property
@@ -181,8 +216,12 @@ class LevelResult:
 
     def to_json(self) -> dict[str, Any]:
         """JSON-ready dict with outward-rounded decimal enclosures."""
-        out: dict[str, Any] = {"m": self.m, "log2_value": enclosure(self.log2_value),
-                               "rate_lower": enclosure(self.rate), "penalty_bits": enclosure(self.penalty, 18)}
+        out: dict[str, Any] = {
+            "m": self.m,
+            "log2_value": enclosure(self.log2_value),
+            "rate_lower": enclosure(self.rate),
+            "penalty_bits": enclosure(self.penalty, 18),
+        }
         if self.margin is not None:
             out["value_minus_rank"] = enclosure(self.margin, 12)
             if self.rank_status == "proved":
@@ -223,8 +262,7 @@ class Verification:
     @property
     def conditional_omega_upper_bound(self) -> Fraction | None:
         """``rho`` if omega < rho follows from an *assumed* rank bound (see ``assumptions``)."""
-        if self.ok and any(r.rank_status == "assumed" and r.margin is not None and r.margin > 0
-                           for r in self.levels.values()):
+        if self.ok and any(r.rank_status == "assumed" and r.margin is not None and r.margin > 0 for r in self.levels.values()):
             return self.certificate.rho
         return None
 
@@ -232,10 +270,15 @@ class Verification:
         """JSON-ready summary: ``verified``, per-power bounds, ``best``, omega bound, errors."""
         c = self.certificate
         name = self.family.name if self.family is not None else ascii(c.family.name)
-        out: dict[str, Any] = {"verified": self.ok, "family": name, "tensor": self.tensor_fingerprint,
-                               "rho": str(c.rho),
-                               "mode": c.mode, "levels": [r.to_json() for r in self.levels.values()],
-                               "assumptions": list(self.assumptions)}
+        out: dict[str, Any] = {
+            "verified": self.ok,
+            "family": name,
+            "tensor": self.tensor_fingerprint,
+            "rho": str(c.rho),
+            "mode": c.mode,
+            "levels": [r.to_json() for r in self.levels.values()],
+            "assumptions": list(self.assumptions),
+        }
         if self.family is not None:
             out["rank_upper"] = self.family.rank_upper
             out["rank_status"] = self.family.rank_status
@@ -254,6 +297,7 @@ class Verification:
         return out
 
 
+@precise
 def verify(cert: Certificate, *, local_optimality: bool = False) -> Verification:
     """Re-check a certificate from scratch. Never raises on a bad certificate: see ``.ok`` / ``.error``."""
     res = Verification(False, cert)
@@ -265,8 +309,9 @@ def verify(cert: Certificate, *, local_optimality: bool = False) -> Verification
     except LaserTensorError as e:
         res.error = CertificateError(e.message, e.hint).to_dict()
     except Exception as e:  # noqa: BLE001 - verify promises never to raise: anything else is a failure too
-        res.error = CertificateError(f"malformed certificate: {type(e).__name__}: {e}",
-                                     "see schema/certificate.schema.json").to_dict()
+        res.error = CertificateError(
+            f"malformed certificate: {type(e).__name__}: {e}", "see schema/certificate.schema.json"
+        ).to_dict()
     if not res.ok:
         res.levels = {}
     return res
@@ -274,8 +319,11 @@ def verify(cert: Certificate, *, local_optimality: bool = False) -> Verification
 
 def _run(cert: Certificate, res: Verification, local_optimality: bool) -> None:
     _require(cert.mode in ("full", "B"), f"unknown mode {cert.mode!r}", "mode is 'full' or 'B'")
-    _require(2 <= cert.rho <= 3, f"rho = {cert.rho} is outside [2, 3]",
-             "rho is an upper bound on omega, and 2 <= omega <= 3; use e.g. rho = 9/4")
+    _require(
+        2 <= cert.rho <= 3,
+        f"rho = {cert.rho} is outside [2, 3]",
+        "rho is an upper bound on omega, and 2 <= omega <= 3; use e.g. rho = 9/4",
+    )
     fam = trusted_family(cert)
     res.family = fam
     res.tensor_fingerprint = family_tensor(fam).fingerprint()
@@ -325,8 +373,7 @@ def _optimality(S: list[Triple], values: list[arb], diag: dict[str, Any]) -> str
     """Paper 1's local-optimality test for the recursive objective (nats). Diagnostic only."""
     P, Q, M = diag["P"], diag["Q"], diag["M"]
     logM = {k: ball(x).log() for k, x in M.items()}
-    g = [v * LN2 - ball(p / q).log() - sum(logM[k] for k in enumerate(s)) / 3
-         for v, p, q, s in zip(values, P, Q, S)]
+    g = [v * LN2 - ball(p / q).log() - sum(logM[k] for k in enumerate(s)) / 3 for v, p, q, s in zip(values, P, Q, S)]
     if P == Q and all(abs(x - g[0]) < arb("1e-12") for x in g):
         return "global tangent"
     if not min(Q) > Fraction(4, 10**12):
